@@ -74,6 +74,10 @@ export default function PerfilPage() {
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    // Reset immediately (not just at the end): without this, picking the
+    // same file again after a failed attempt fires no change event, since
+    // the input's value never actually changed.
+    e.target.value = ''
     if (!file || !userId) return
 
     setAvatarError(null)
@@ -131,7 +135,11 @@ export default function PerfilPage() {
                   {initial}
                 </span>
               )}
-              <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-xs text-white opacity-0 group-hover:opacity-100">
+              <span
+                className={`absolute inset-0 flex items-center justify-center bg-black/40 text-xs text-white ${
+                  uploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                }`}
+              >
                 {uploadingAvatar ? 'Subiendo...' : 'Cambiar'}
               </span>
             </label>
