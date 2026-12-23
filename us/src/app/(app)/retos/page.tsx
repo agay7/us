@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import { computeLeaderboard, type PointEntry } from '@/lib/retos/points'
 import { computeStreakWeeks } from '@/lib/streak'
+import Avatar from '@/components/Avatar'
 import ProposeChallengeForm from './ProposeChallengeForm'
 
 type ChallengeStatus = 'pending_acceptance' | 'active' | 'completed' | 'declined'
@@ -169,8 +170,11 @@ export default function RetosPage() {
       {sortedLeaderboard.length > 0 && (
         <div className="mx-3 mt-3 flex justify-around rounded-xl bg-gray-100 p-3 text-gray-900">
           {sortedLeaderboard.map((entry, index) => (
-            <div key={entry.id} className="text-center">
-              <div className="text-xl">{index === 0 ? '🥇' : '🥈'}</div>
+            <div key={entry.id} className="flex flex-col items-center gap-1 text-center">
+              <div className="relative">
+                <Avatar userId={entry.id} name={nameFor(entry.id)} size={44} />
+                <span className="absolute -right-1 -top-1 text-sm">{index === 0 ? '🥇' : '🥈'}</span>
+              </div>
               <b>{nameFor(entry.id)}</b>
               <div className="text-xs opacity-80">{entry.points} pts</div>
             </div>
