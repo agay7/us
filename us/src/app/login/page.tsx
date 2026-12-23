@@ -30,17 +30,43 @@ export default function LoginPage() {
     })
 
     // The PASSWORD_RECOVERY event can fire before this listener exists, so a
-    // reset link would silently land on the plain login form. When the URL
-    // carries a ?code=, finish the exchange ourselves and, if it produced a
-    // session, show the new-password form.
+    // reset link would silently land on the plain login form. The actual
+    // root cause (confirmed by driving a real admin-generated recovery link
+    // through a browser and inspecting it): this project's recovery link
+    // uses the legacy implicit-grant format — a #access_token=...&type=
+    // recovery hash fragment — not a ?code= or ?token_hash= query param.
+    // @supabase/ssr's browser client is built around the PKCE flow (a hash
+    // fragment never reaches the server, so it can't sync it into cookies
+    // the server-side client reads) and does NOT auto-consume that hash the
+    // way the plain supabase-js client would — so the fragment just sat in
+    // the URL, unused, no session or cookie was ever created, and the user
+    // stayed on the plain login form no matter how many times they tried.
+    const hashParams = new URLSearchParams(window.location.hash.slice(1))
+    const accessToken = hashParams.get('access_token')
+    const refreshToken = hashParams.get('refresh_token')
+
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     const tokenHash = params.get('token_hash')
 
-    // Preferred recovery link: the email template points here with a
-    // token_hash, which needs no PKCE verifier stored in this browser, so the
-    // link works from any browser or device.
-    if (tokenHash && params.get('type') === 'recovery') {
+    if (hashParams.get('type') === 'recovery' && accessToken && refreshToken) {
+      ;(async () => {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        })
+        window.history.replaceState(null, '', '/login')
+        if (error) {
+          setError('El enlace no es válido o ha caducado. Pide uno nuevo.')
+          return
+        }
+        setMode('recovery')
+      })()
+    } else if (tokenHash && params.get('type') === 'recovery') {
+      // Only reachable once the email template is switched to a
+      // token_hash-based link (needs no PKCE verifier stored in this
+      // browser, so it works from any browser or device) — not the case
+      // today, but kept so the switch doesn't need another code change.
       ;(async () => {
         const { error } = await supabase.auth.verifyOtp({
           token_hash: tokenHash,
