@@ -81,15 +81,25 @@ export default function LoginPage() {
       })()
     } else if (code) {
       ;(async () => {
-        // May fail if the client already exchanged the code on load; the
-        // session check below covers that case.
-        await supabase.auth.exchangeCodeForSession(code)
+        // May already be consumed if the client auto-exchanged it on load;
+        // the session check below covers that case, so ignore this
+        // specific error rather than surfacing it.
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
         const {
           data: { session },
         } = await supabase.auth.getSession()
+        window.history.replaceState(null, '', '/login')
         if (session) {
           setMode('recovery')
-          window.history.replaceState(null, '', '/login')
+        } else if (exchangeError) {
+          // Most likely cause: this ?code= link requires the verifier
+          // cookie from the browser/tab that originally requested the
+          // reset — opening it in a different browser or device fails
+          // silently otherwise. Surfacing this instead of leaving the
+          // user stuck on a plain, unexplained login form.
+          setError(
+            'El enlace de recuperación no funcionó en este navegador. Si lo pediste desde otro dispositivo o navegador, ábrelo en ese mismo donde lo pediste, o pide uno nuevo.'
+          )
         }
       })()
     }
