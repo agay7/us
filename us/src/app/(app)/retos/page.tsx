@@ -173,7 +173,7 @@ export default function RetosPage() {
             <div key={entry.id} className="flex flex-col items-center gap-1 text-center">
               <div className="relative">
                 <Avatar userId={entry.id} name={nameFor(entry.id)} size={44} />
-                {index === 0 && <span className="absolute -right-1 -top-1 text-sm">🥇</span>}
+                <span className="absolute -right-1 -top-1 text-sm">{index === 0 ? '🥇' : '🥈'}</span>
               </div>
               <b>{nameFor(entry.id)}</b>
               <div className="text-xs opacity-80">{entry.points} pts</div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { notifyAvatarChanged } from '@/lib/avatarBus'
 
 export default function PerfilPage() {
   const router = useRouter()
@@ -106,6 +107,7 @@ export default function PerfilPage() {
     const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
     setAvatarUrl(signed?.signedUrl ?? null)
     setUploadingAvatar(false)
+    notifyAvatarChanged(userId)
   }
 
   async function handleLogout() {

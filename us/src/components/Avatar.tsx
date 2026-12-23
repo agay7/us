@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { subscribeAvatarChanged } from '@/lib/avatarBus'
 
 // Resolves a user's avatar on its own (profiles.avatar_url -> a signed
 // Storage URL) so any screen can drop in <Avatar userId name /> without
@@ -18,6 +19,18 @@ export default function Avatar({
   size?: number
 }) {
   const [url, setUrl] = useState<string | null>(null)
+  const [refreshTick, setRefreshTick] = useState(0)
+
+  // BottomNav lives in the (app) layout and never remounts while
+  // navigating client-side, so without this an avatar uploaded on Perfil
+  // would never show up in the nav until a full page reload — this
+  // instance just never re-ran its fetch effect, since userId alone
+  // doesn't change when you update your own photo.
+  useEffect(() => {
+    return subscribeAvatarChanged((changedUserId) => {
+      if (changedUserId === userId) setRefreshTick((t) => t + 1)
+    })
+  }, [userId])
 
   useEffect(() => {
     let cancelled = false
@@ -41,7 +54,7 @@ export default function Avatar({
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, refreshTick])
 
   const initial = (name || '?').trim().charAt(0).toUpperCase()
 
