@@ -16,7 +16,7 @@ export default function ViajesPage() {
 
   return (
     <main className="pb-4">
-      <div className="flex border-b text-sm">
+      <div className="flex border-b pr-16 text-sm">
         <button
           onClick={() => setTab('visitados')}
           className={`flex-1 py-2 text-center ${

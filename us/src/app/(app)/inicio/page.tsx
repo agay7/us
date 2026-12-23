@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import { computeLeaderboard, type PointEntry } from '@/lib/retos/points'
 import { savingsProgress, milestoneProgress } from '@/lib/objetivos/progress'
+import { featuredRecommendation, formatAverage, reviewStats, stars, type PostRow } from '@/lib/tablon/posts'
 import Avatar from '@/components/Avatar'
 
 type VisitRow = { id: string; place_visit_participants: { user_id: string }[] }
@@ -61,6 +62,7 @@ export default function InicioPage() {
   const [milestones, setMilestones] = useState<MilestoneRow[]>([])
   const [checkins, setCheckins] = useState<CheckinRow[]>([])
   const [photos, setPhotos] = useState<PhotoRow[]>([])
+  const [posts, setPosts] = useState<PostRow[]>([])
   const [loading, setLoading] = useState(true)
   const requestIdRef = useRef(0)
 
@@ -83,6 +85,7 @@ export default function InicioPage() {
       { data: milestonesData },
       { data: checkinsData },
       { data: photosData },
+      { data: postsData },
     ] = await Promise.all([
       supabase.from('spaces').select('name').eq('id', spaceId).maybeSingle(),
       supabase.from('place_visits').select('id, place_visit_participants(user_id)').eq('space_id', spaceId),
@@ -118,6 +121,14 @@ export default function InicioPage() {
         .eq('space_id', spaceId)
         .order('created_at', { ascending: false })
         .limit(15),
+      // Recent posts only: Inicio just needs this week's recommendation and
+      // the reviews that answer it.
+      supabase
+        .from('posts')
+        .select('id, kind, title, body, category, rating, about_post_id, created_by, created_at, profiles(display_name)')
+        .eq('space_id', spaceId)
+        .order('created_at', { ascending: false })
+        .limit(50),
     ])
 
     if (requestId !== requestIdRef.current) return // a newer request already landed; discard this stale response
@@ -130,6 +141,7 @@ export default function InicioPage() {
     setMilestones((milestonesData as unknown as MilestoneRow[]) ?? [])
     setCheckins((checkinsData as unknown as CheckinRow[]) ?? [])
     setPhotos((photosData as unknown as PhotoRow[]) ?? [])
+    setPosts((postsData as unknown as PostRow[]) ?? [])
     setLoading(false)
   }, [spaceId])
 
@@ -145,6 +157,12 @@ export default function InicioPage() {
   if (loading || currentUserId === null) {
     return <p className="p-4 text-sm text-gray-500">Cargando...</p>
   }
+
+  // --- Tablón summary ---
+  const featured = featuredRecommendation(posts)
+  const featuredStats = featured
+    ? reviewStats(posts.filter((p) => p.kind === 'review' && p.about_post_id === featured.id))
+    : null
 
   // --- Viajes summary ---
   const togetherCount = visits.filter((v) => v.place_visit_participants.length >= 2).length
@@ -235,15 +253,32 @@ export default function InicioPage() {
 
   return (
     <main className="pb-4">
-      <div className="flex items-center gap-3 p-3 pb-0">
+      <div className="flex items-center gap-3 p-3 pb-0 pr-16">
         <div className="flex -space-x-2">
           {currentUserId && <Avatar userId={currentUserId} name="Tú" size={36} />}
           {partnerId && <Avatar userId={partnerId} name={partnerName ?? ''} size={36} />}
         </div>
-        <h1 className="text-2xl font-bold">{spaceName ?? 'Inicio'}</h1>
+        <h1 className="truncate text-2xl font-bold">{spaceName ?? 'Inicio'}</h1>
       </div>
 
       <div className="flex flex-col gap-3 p-3">
+        {featured && (
+          <section className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-gray-900">
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+              Recomendación de la semana
+            </p>
+            <p className="mt-1 text-base font-bold">{featured.title}</p>
+            <p className="text-xs text-gray-600">
+              Propuesta por {featured.created_by === currentUserId ? 'ti' : (featured.profiles?.display_name ?? 'tu pareja')}
+              {featuredStats && featuredStats.average !== null &&
+                ` · ${stars(featuredStats.average)} ${formatAverage(featuredStats.average)} (${featuredStats.count})`}
+            </p>
+            <Link href="/tablon" className="mt-2 inline-block rounded border border-blue-600 px-3 py-1 text-xs text-blue-600">
+              Ver en el tablón
+            </Link>
+          </section>
+        )}
+
         <section className="rounded-xl bg-gray-100 p-3 text-gray-900">
           <h2 className="text-sm font-semibold">✈️ Viajes</h2>
           <div className="mt-2 flex items-center justify-between gap-2">
