@@ -28,6 +28,27 @@ export default function LoginPage() {
         setMode('recovery')
       }
     })
+
+    // The PASSWORD_RECOVERY event can fire before this listener exists, so a
+    // reset link would silently land on the plain login form. When the URL
+    // carries a ?code=, finish the exchange ourselves and, if it produced a
+    // session, show the new-password form.
+    const code = new URLSearchParams(window.location.search).get('code')
+    if (code) {
+      ;(async () => {
+        // May fail if the client already exchanged the code on load; the
+        // session check below covers that case.
+        await supabase.auth.exchangeCodeForSession(code)
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+        if (session) {
+          setMode('recovery')
+          window.history.replaceState(null, '', '/login')
+        }
+      })()
+    }
+
     return () => subscription.unsubscribe()
   }, [])
 
