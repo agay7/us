@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import { computeLeaderboard, type PointEntry } from '@/lib/retos/points'
 import { savingsProgress, milestoneProgress } from '@/lib/objetivos/progress'
+import Avatar from '@/components/Avatar'
 
 type VisitRow = { id: string; place_visit_participants: { user_id: string }[] }
 
@@ -234,7 +235,13 @@ export default function InicioPage() {
 
   return (
     <main className="pb-4">
-      <h1 className="p-3 pb-0 text-2xl font-bold">{spaceName ?? 'Inicio'}</h1>
+      <div className="flex items-center gap-3 p-3 pb-0">
+        <div className="flex -space-x-2">
+          {currentUserId && <Avatar userId={currentUserId} name="Tú" size={36} />}
+          {partnerId && <Avatar userId={partnerId} name={partnerName ?? ''} size={36} />}
+        </div>
+        <h1 className="text-2xl font-bold">{spaceName ?? 'Inicio'}</h1>
+      </div>
 
       <div className="flex flex-col gap-3 p-3">
         <section className="rounded-xl bg-gray-100 p-3 text-gray-900">

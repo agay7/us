@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getSessionAndMembership } from '@/lib/session'
 import { SpaceProvider } from '@/lib/space-context'
+import { createClient } from '@/lib/supabase/server'
 import BottomNav from '@/components/BottomNav'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -14,11 +15,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect('/welcome')
   }
 
+  const supabase = await createClient()
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('display_name')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
   return (
     <SpaceProvider spaceId={spaceId}>
       <div className="flex min-h-screen flex-col pb-16">
         <main className="flex-1">{children}</main>
-        <BottomNav />
+        <BottomNav userId={user.id} userName={profile?.display_name ?? ''} />
       </div>
     </SpaceProvider>
   )
