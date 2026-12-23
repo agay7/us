@@ -30,6 +30,14 @@ export function featuredRecommendation(posts: PostRow[], now: number = Date.now(
   return recent[0] ?? null
 }
 
+/** Most recent announcements, newest first. */
+export function recentAnnouncements(posts: PostRow[], limit = 2): PostRow[] {
+  return posts
+    .filter((p) => p.kind === 'announcement')
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, limit)
+}
+
 export function reviewStats(reviews: { rating: number | null }[]): {
   count: number
   average: number | null

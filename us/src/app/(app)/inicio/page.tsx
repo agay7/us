@@ -7,7 +7,15 @@ import { createClient } from '@/lib/supabase/client'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import { computeLeaderboard, type PointEntry } from '@/lib/retos/points'
 import { savingsProgress, milestoneProgress } from '@/lib/objetivos/progress'
-import { featuredRecommendation, formatAverage, reviewStats, stars, type PostRow } from '@/lib/tablon/posts'
+import {
+  featuredRecommendation,
+  formatAverage,
+  recentAnnouncements,
+  reviewStats,
+  stars,
+  timeAgo,
+  type PostRow,
+} from '@/lib/tablon/posts'
 import Avatar from '@/components/Avatar'
 
 type VisitRow = { id: string; place_visit_participants: { user_id: string }[] }
@@ -163,6 +171,7 @@ export default function InicioPage() {
   const featuredStats = featured
     ? reviewStats(posts.filter((p) => p.kind === 'review' && p.about_post_id === featured.id))
     : null
+  const announcements = recentAnnouncements(posts)
 
   // --- Viajes summary ---
   const togetherCount = visits.filter((v) => v.place_visit_participants.length >= 2).length
@@ -262,6 +271,27 @@ export default function InicioPage() {
       </div>
 
       <div className="flex flex-col gap-3 p-3">
+        {announcements.length > 0 && (
+          <section className="rounded-xl bg-gray-100 p-3 text-gray-900">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">📌 Anuncios</h2>
+              <Link href="/tablon" className="shrink-0 rounded border border-blue-600 px-3 py-1 text-xs text-blue-600">
+                Ver tablón
+              </Link>
+            </div>
+            <ul className="mt-2 flex flex-col gap-2">
+              {announcements.map((a) => (
+                <li key={a.id} className="text-sm">
+                  <p>{a.body}</p>
+                  <p className="text-xs text-gray-600">
+                    {nameFor(a.created_by)} · {timeAgo(a.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {featured && (
           <section className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-gray-900">
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">

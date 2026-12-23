@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { featuredRecommendation, reviewStats, stars, formatAverage, timeAgo, type PostRow } from './posts'
+import { featuredRecommendation, recentAnnouncements, reviewStats, stars, formatAverage, timeAgo, type PostRow } from './posts'
 
 const NOW = new Date('2026-12-23T12:00:00Z').getTime()
 const DAY = 24 * 60 * 60 * 1000
@@ -31,6 +31,20 @@ describe('featuredRecommendation', () => {
     const stale = post({ kind: 'recommendation', created_at: new Date(NOW - 8 * DAY).toISOString() })
     const notReco = post({ kind: 'review' })
     expect(featuredRecommendation([stale, notReco], NOW)).toBeNull()
+  })
+})
+
+describe('recentAnnouncements', () => {
+  it('returns announcements newest first, capped at the limit', () => {
+    const a = post({ id: 'a', kind: 'announcement', created_at: new Date(NOW - 2 * DAY).toISOString() })
+    const b = post({ id: 'b', kind: 'announcement', created_at: new Date(NOW - 1 * DAY).toISOString() })
+    const c = post({ id: 'c', kind: 'announcement', created_at: new Date(NOW).toISOString() })
+    const other = post({ id: 'd', kind: 'recommendation' })
+    expect(recentAnnouncements([a, b, c, other], 2).map((p) => p.id)).toEqual(['c', 'b'])
+  })
+
+  it('returns an empty array when there are none', () => {
+    expect(recentAnnouncements([post({ kind: 'review' })])).toEqual([])
   })
 })
 
