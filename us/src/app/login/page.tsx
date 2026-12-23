@@ -33,8 +33,27 @@ export default function LoginPage() {
     // reset link would silently land on the plain login form. When the URL
     // carries a ?code=, finish the exchange ourselves and, if it produced a
     // session, show the new-password form.
-    const code = new URLSearchParams(window.location.search).get('code')
-    if (code) {
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('code')
+    const tokenHash = params.get('token_hash')
+
+    // Preferred recovery link: the email template points here with a
+    // token_hash, which needs no PKCE verifier stored in this browser, so the
+    // link works from any browser or device.
+    if (tokenHash && params.get('type') === 'recovery') {
+      ;(async () => {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: 'recovery',
+        })
+        window.history.replaceState(null, '', '/login')
+        if (error) {
+          setError('El enlace no es válido o ha caducado. Pide uno nuevo.')
+          return
+        }
+        setMode('recovery')
+      })()
+    } else if (code) {
       ;(async () => {
         // May fail if the client already exchanged the code on load; the
         // session check below covers that case.
