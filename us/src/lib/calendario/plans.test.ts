@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   plansForDate,
+  ownerColorsForDate,
   daysWithPlans,
   photoForDate,
   formatTime,
@@ -17,8 +18,10 @@ function plan(over: Partial<CalendarPlan>): CalendarPlan {
     id: 'p',
     space_id: 's',
     date: '2027-03-24',
+    end_date: '2027-03-24',
     title: 'Plan',
     time: null,
+    owner: 'comun',
     created_by: 'u',
     created_at: '2027-03-01T00:00:00Z',
     ...over,
@@ -39,19 +42,46 @@ function photo(over: Partial<CalendarDayPhoto>): CalendarDayPhoto {
 
 describe('plansForDate', () => {
   it('returns only plans matching the date, sorted by time ascending with null times last', () => {
-    const a = plan({ id: 'a', date: '2027-03-24', time: '18:00:00' })
-    const b = plan({ id: 'b', date: '2027-03-24', time: '09:30:00' })
-    const c = plan({ id: 'c', date: '2027-03-24', time: null })
-    const other = plan({ id: 'd', date: '2027-03-25' })
+    const a = plan({ id: 'a', date: '2027-03-24', end_date: '2027-03-24', time: '18:00:00' })
+    const b = plan({ id: 'b', date: '2027-03-24', end_date: '2027-03-24', time: '09:30:00' })
+    const c = plan({ id: 'c', date: '2027-03-24', end_date: '2027-03-24', time: null })
+    const other = plan({ id: 'd', date: '2027-03-25', end_date: '2027-03-25' })
     expect(plansForDate([a, b, c, other], '2027-03-24').map((p) => p.id)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('includes a multi-day plan on every day within its range, inclusive', () => {
+    const trip = plan({ id: 'trip', date: '2027-03-24', end_date: '2027-03-26' })
+    expect(plansForDate([trip], '2027-03-23').map((p) => p.id)).toEqual([])
+    expect(plansForDate([trip], '2027-03-24').map((p) => p.id)).toEqual(['trip'])
+    expect(plansForDate([trip], '2027-03-25').map((p) => p.id)).toEqual(['trip'])
+    expect(plansForDate([trip], '2027-03-26').map((p) => p.id)).toEqual(['trip'])
+    expect(plansForDate([trip], '2027-03-27').map((p) => p.id)).toEqual([])
+  })
+})
+
+describe('ownerColorsForDate', () => {
+  it('returns the distinct owners present on a given date', () => {
+    const a = plan({ id: 'a', owner: 'olaia' })
+    const b = plan({ id: 'b', owner: 'alberto' })
+    expect(ownerColorsForDate([a, b], '2027-03-24')).toEqual(new Set(['olaia', 'alberto']))
+  })
+
+  it('includes a multi-day plan\'s owner on every day in its range', () => {
+    const trip = plan({ id: 'trip', date: '2027-03-24', end_date: '2027-03-26', owner: 'comun' })
+    expect(ownerColorsForDate([trip], '2027-03-25')).toEqual(new Set(['comun']))
+    expect(ownerColorsForDate([trip], '2027-03-27')).toEqual(new Set())
+  })
+
+  it('returns an empty set when there are no plans for that date', () => {
+    expect(ownerColorsForDate([], '2027-03-24')).toEqual(new Set())
   })
 })
 
 describe('daysWithPlans', () => {
   it('returns the distinct set of dates that have at least one plan', () => {
-    const a = plan({ id: 'a', date: '2027-03-24' })
-    const b = plan({ id: 'b', date: '2027-03-24' })
-    const c = plan({ id: 'c', date: '2027-03-25' })
+    const a = plan({ id: 'a', date: '2027-03-24', end_date: '2027-03-24' })
+    const b = plan({ id: 'b', date: '2027-03-24', end_date: '2027-03-24' })
+    const c = plan({ id: 'c', date: '2027-03-25', end_date: '2027-03-25' })
     expect(daysWithPlans([a, b, c])).toEqual(new Set(['2027-03-24', '2027-03-25']))
   })
 })
@@ -79,9 +109,6 @@ describe('formatTime', () => {
 
 describe('monthGridDays', () => {
   it('builds a Monday-first grid covering the full month in complete weeks', () => {
-    // March 2027 starts on a Monday (verified: Jan 1 2027 is a Friday, and
-    // Jan (31) + Feb (28, not a leap year) = 59 days later, 59 mod 7 = 3,
-    // Friday + 3 = Monday) and has 31 days, so the grid pads to 35 cells.
     const cells = monthGridDays('2027-03')
     expect(cells.length % 7).toBe(0)
     expect(cells[0].date).toBe('2027-03-01')
@@ -90,8 +117,6 @@ describe('monthGridDays', () => {
   })
 
   it('includes dimmed leading days from the previous month when the 1st is not a Monday', () => {
-    // Jan 1 2027 is a Friday, so the grid must lead with Mon-Thu from
-    // the last week of December 2026.
     const cells = monthGridDays('2027-01')
     expect(cells[0].date).toBe('2026-12-28')
     expect(cells[0].inMonth).toBe(false)

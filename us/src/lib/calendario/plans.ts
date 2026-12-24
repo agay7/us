@@ -1,9 +1,25 @@
+export type PlanOwner = 'olaia' | 'alberto' | 'comun'
+
+export const OWNER_COLOR: Record<PlanOwner, string> = {
+  olaia: '#16a34a', // verde
+  alberto: '#eab308', // amarillo
+  comun: '#9333ea', // morado
+}
+
+export const OWNER_LABEL: Record<PlanOwner, string> = {
+  olaia: 'Olaia',
+  alberto: 'Alberto',
+  comun: 'Común',
+}
+
 export type CalendarPlan = {
   id: string
   space_id: string
-  date: string // 'YYYY-MM-DD'
+  date: string // 'YYYY-MM-DD', start date
+  end_date: string // 'YYYY-MM-DD', inclusive
   title: string
   time: string | null // 'HH:MM:SS' or null
+  owner: PlanOwner
   created_by: string
   created_at: string
 }
@@ -22,9 +38,9 @@ export type GridDay = { date: string; inMonth: boolean }
 export const MIN_MONTH = '2027-01'
 export const MAX_MONTH = '2027-12'
 
-/** Plans for a given date, sorted by time ascending (null times last). */
+/** Plans whose [date, end_date] range includes the given date, sorted by time ascending (null times last). */
 export function plansForDate(plans: CalendarPlan[], date: string): CalendarPlan[] {
-  const forDate = plans.filter((p) => p.date === date)
+  const forDate = plans.filter((p) => p.date <= date && date <= p.end_date)
   return [...forDate].sort((a, b) => {
     if (a.time === null && b.time === null) return 0
     if (a.time === null) return 1
@@ -33,7 +49,21 @@ export function plansForDate(plans: CalendarPlan[], date: string): CalendarPlan[
   })
 }
 
-/** Distinct dates that have at least one plan, for the grid's dot markers. */
+/** Distinct owners with a plan covering the given date, for the grid's colored dot markers. */
+export function ownerColorsForDate(plans: CalendarPlan[], date: string): Set<PlanOwner> {
+  const owners = new Set<PlanOwner>()
+  for (const p of plans) {
+    if (p.date <= date && date <= p.end_date) owners.add(p.owner)
+  }
+  return owners
+}
+
+/**
+ * Distinct start dates that have at least one plan. Kept only for
+ * CalendarGrid.tsx's current (pre-Task-4) dot marker, which Task 4 replaces
+ * with ownerColorsForDate — Task 4 deletes this function once that switch
+ * lands, since it will have no remaining callers.
+ */
 export function daysWithPlans(plans: CalendarPlan[]): Set<string> {
   return new Set(plans.map((p) => p.date))
 }
