@@ -1,0 +1,184 @@
+'use client'
+
+import { useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { plansForDate, formatTime, type CalendarPlan } from '@/lib/calendario/plans'
+
+function PlanForm({
+  initialTitle = '',
+  initialTime = '',
+  busy,
+  onSubmit,
+  onCancel,
+}: {
+  initialTitle?: string
+  initialTime?: string
+  busy: boolean
+  onSubmit: (title: string, time: string | null) => void
+  onCancel: () => void
+}) {
+  const [title, setTitle] = useState(initialTitle)
+  const [time, setTime] = useState(initialTime)
+  const valid = title.trim().length > 0
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!valid || busy) return
+        onSubmit(title.trim(), time === '' ? null : time)
+      }}
+      className="flex flex-col gap-2 rounded-xl bg-gray-100 p-3 text-gray-900"
+    >
+      <label htmlFor="plan-title" className="sr-only">
+        Título
+      </label>
+      <input
+        id="plan-title"
+        value={title}
+        maxLength={80}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="¿Qué plan es?"
+        className="rounded border bg-white px-2 py-1.5 text-sm"
+      />
+      <label htmlFor="plan-time" className="sr-only">
+        Hora (opcional)
+      </label>
+      <input
+        id="plan-time"
+        type="time"
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        className="rounded border bg-white px-2 py-1.5 text-sm"
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={!valid || busy}
+          className="rounded bg-blue-600 px-3 py-1.5 text-xs text-white disabled:opacity-50"
+        >
+          {busy ? 'Guardando...' : 'Guardar'}
+        </button>
+        <button type="button" onClick={onCancel} className="rounded border px-3 py-1.5 text-xs">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export default function DayPanel({
+  spaceId,
+  date,
+  currentUserId,
+  plans,
+  onPlansChanged,
+  onClose,
+}: {
+  spaceId: string
+  date: string
+  currentUserId: string
+  plans: CalendarPlan[]
+  onPlansChanged: () => void
+  onClose: () => void
+}) {
+  const [adding, setAdding] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const dayPlans = plansForDate(plans, date)
+  const heading = new Date(`${date}T00:00:00Z`).toLocaleDateString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+
+  async function handleAdd(title: string, time: string | null) {
+    setBusy(true)
+    const supabase = createClient()
+    await supabase.from('calendar_plans').insert({
+      space_id: spaceId,
+      date,
+      title,
+      time,
+      created_by: currentUserId,
+    })
+    setBusy(false)
+    setAdding(false)
+    onPlansChanged()
+  }
+
+  async function handleEdit(id: string, title: string, time: string | null) {
+    setBusy(true)
+    const supabase = createClient()
+    await supabase.from('calendar_plans').update({ title, time }).eq('id', id)
+    setBusy(false)
+    setEditingId(null)
+    onPlansChanged()
+  }
+
+  async function handleDelete(id: string) {
+    if (!window.confirm('¿Eliminar este plan?')) return
+    const supabase = createClient()
+    await supabase.from('calendar_plans').delete().eq('id', id)
+    onPlansChanged()
+  }
+
+  return (
+    <section className="rounded-xl bg-white p-3 shadow">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold capitalize">{heading}</h2>
+        <button type="button" onClick={onClose} aria-label="Cerrar" className="text-sm text-gray-500">
+          ✕
+        </button>
+      </div>
+
+      <ul className="mt-2 flex flex-col gap-2">
+        {dayPlans.map((p) =>
+          editingId === p.id ? (
+            <PlanForm
+              key={p.id}
+              initialTitle={p.title}
+              initialTime={formatTime(p.time) ?? ''}
+              busy={busy}
+              onSubmit={(title, time) => handleEdit(p.id, title, time)}
+              onCancel={() => setEditingId(null)}
+            />
+          ) : (
+            <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-gray-100 p-2 text-sm">
+              <span>
+                {formatTime(p.time) && <b className="mr-1">{formatTime(p.time)}</b>}
+                {p.title}
+              </span>
+              <span className="flex shrink-0 gap-2 text-xs">
+                <button type="button" onClick={() => setEditingId(p.id)} className="text-blue-600 underline">
+                  Editar
+                </button>
+                <button type="button" onClick={() => handleDelete(p.id)} className="text-gray-500 underline">
+                  Eliminar
+                </button>
+              </span>
+            </li>
+          )
+        )}
+      </ul>
+
+      {dayPlans.length === 0 && !adding && <p className="mt-2 text-sm text-gray-500">Sin planes todavía.</p>}
+
+      {adding ? (
+        <div className="mt-2">
+          <PlanForm busy={busy} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="mt-2 w-full rounded-lg border border-blue-600 py-2 text-sm font-semibold text-blue-600"
+        >
+          + Añadir plan
+        </button>
+      )}
+    </section>
+  )
+}
