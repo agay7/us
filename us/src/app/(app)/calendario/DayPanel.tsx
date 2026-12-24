@@ -2,12 +2,25 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { plansForDate, formatTime, type CalendarPlan, type CalendarDayPhoto } from '@/lib/calendario/plans'
+import {
+  plansForDate,
+  formatTime,
+  OWNER_COLOR,
+  OWNER_LABEL,
+  type CalendarPlan,
+  type CalendarDayPhoto,
+  type PlanOwner,
+} from '@/lib/calendario/plans'
 import DayPhoto from './DayPhoto'
+
+const OWNERS: PlanOwner[] = ['olaia', 'alberto', 'comun']
 
 function PlanForm({
   initialTitle = '',
   initialTime = '',
+  initialOwner = 'comun',
+  initialEndDate = '',
+  minDate,
   busy,
   error,
   onSubmit,
@@ -15,13 +28,18 @@ function PlanForm({
 }: {
   initialTitle?: string
   initialTime?: string
+  initialOwner?: PlanOwner
+  initialEndDate?: string
+  minDate: string
   busy: boolean
   error: string | null
-  onSubmit: (title: string, time: string | null) => void
+  onSubmit: (title: string, time: string | null, owner: PlanOwner, endDate: string) => void
   onCancel: () => void
 }) {
   const [title, setTitle] = useState(initialTitle)
   const [time, setTime] = useState(initialTime)
+  const [owner, setOwner] = useState<PlanOwner>(initialOwner)
+  const [endDate, setEndDate] = useState(initialEndDate)
   const valid = title.trim().length > 0
 
   return (
@@ -29,7 +47,7 @@ function PlanForm({
       onSubmit={(e) => {
         e.preventDefault()
         if (!valid || busy) return
-        onSubmit(title.trim(), time === '' ? null : time)
+        onSubmit(title.trim(), time === '' ? null : time, owner, endDate === '' ? minDate : endDate)
       }}
       className="flex flex-col gap-2 rounded-xl bg-gray-100 p-3 text-gray-900"
     >
@@ -44,6 +62,26 @@ function PlanForm({
         placeholder="¿Qué plan es?"
         className="rounded border bg-white px-2 py-1.5 text-sm"
       />
+
+      <div className="flex gap-2">
+        {OWNERS.map((o) => (
+          <button
+            key={o}
+            type="button"
+            onClick={() => setOwner(o)}
+            aria-pressed={owner === o}
+            style={
+              owner === o
+                ? { backgroundColor: OWNER_COLOR[o], borderColor: OWNER_COLOR[o], color: 'white' }
+                : { borderColor: OWNER_COLOR[o], color: OWNER_COLOR[o] }
+            }
+            className="flex-1 rounded border px-2 py-1 text-xs font-semibold"
+          >
+            {OWNER_LABEL[o]}
+          </button>
+        ))}
+      </div>
+
       <label htmlFor="plan-time" className="sr-only">
         Hora (opcional)
       </label>
@@ -52,6 +90,19 @@ function PlanForm({
         type="time"
         value={time}
         onChange={(e) => setTime(e.target.value)}
+        className="rounded border bg-white px-2 py-1.5 text-sm"
+      />
+
+      <label htmlFor="plan-end-date" className="sr-only">
+        Hasta (opcional)
+      </label>
+      <input
+        id="plan-end-date"
+        type="date"
+        value={endDate}
+        min={minDate}
+        max="2027-12-31"
+        onChange={(e) => setEndDate(e.target.value)}
         className="rounded border bg-white px-2 py-1.5 text-sm"
       />
 
@@ -105,15 +156,17 @@ export default function DayPanel({
     timeZone: 'UTC',
   })
 
-  async function handleAdd(title: string, time: string | null) {
+  async function handleAdd(title: string, time: string | null, owner: PlanOwner, endDate: string) {
     setBusy(true)
     setFormError(null)
     const supabase = createClient()
     const { error } = await supabase.from('calendar_plans').insert({
       space_id: spaceId,
       date,
+      end_date: endDate,
       title,
       time,
+      owner,
       created_by: currentUserId,
     })
     setBusy(false)
@@ -125,11 +178,14 @@ export default function DayPanel({
     onPlansChanged()
   }
 
-  async function handleEdit(id: string, title: string, time: string | null) {
+  async function handleEdit(id: string, title: string, time: string | null, owner: PlanOwner, endDate: string) {
     setBusy(true)
     setFormError(null)
     const supabase = createClient()
-    const { error } = await supabase.from('calendar_plans').update({ title, time }).eq('id', id)
+    const { error } = await supabase
+      .from('calendar_plans')
+      .update({ title, time, owner, end_date: endDate })
+      .eq('id', id)
     setBusy(false)
     if (error) {
       setFormError('No se ha podido guardar el plan. Inténtalo de nuevo.')
@@ -166,16 +222,23 @@ export default function DayPanel({
               key={p.id}
               initialTitle={p.title}
               initialTime={formatTime(p.time) ?? ''}
+              initialOwner={p.owner}
+              initialEndDate={p.end_date !== p.date ? p.end_date : ''}
+              minDate={p.date}
               busy={busy}
               error={formError}
-              onSubmit={(title, time) => handleEdit(p.id, title, time)}
+              onSubmit={(title, time, owner, endDate) => handleEdit(p.id, title, time, owner, endDate)}
               onCancel={() => {
                 setFormError(null)
                 setEditingId(null)
               }}
             />
           ) : (
-            <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-gray-100 p-2 text-sm">
+            <li
+              key={p.id}
+              style={{ borderLeftColor: OWNER_COLOR[p.owner] }}
+              className="flex items-center justify-between gap-2 rounded-lg border-l-4 bg-gray-100 p-2 text-sm"
+            >
               <span>
                 {formatTime(p.time) && <b className="mr-1">{formatTime(p.time)}</b>}
                 {p.title}
@@ -198,6 +261,7 @@ export default function DayPanel({
       {adding ? (
         <div className="mt-2">
           <PlanForm
+            minDate={date}
             busy={busy}
             error={formError}
             onSubmit={handleAdd}

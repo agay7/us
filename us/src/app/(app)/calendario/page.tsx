@@ -25,7 +25,7 @@ export default function CalendarioPage() {
     const [{ data: plansData }, { data: photosData }] = await Promise.all([
       supabase
         .from('calendar_plans')
-        .select('id, space_id, date, title, time, created_by, created_at')
+        .select('id, space_id, date, end_date, title, time, owner, created_by, created_at')
         .eq('space_id', spaceId)
         .gte('date', '2027-01-01')
         .lte('date', '2027-12-31'),
