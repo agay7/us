@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   plansForDate,
   ownerColorsForDate,
-  daysWithPlans,
   photoForDate,
   formatTime,
   monthGridDays,
@@ -74,15 +73,6 @@ describe('ownerColorsForDate', () => {
 
   it('returns an empty set when there are no plans for that date', () => {
     expect(ownerColorsForDate([], '2027-03-24')).toEqual(new Set())
-  })
-})
-
-describe('daysWithPlans', () => {
-  it('returns the distinct set of dates that have at least one plan', () => {
-    const a = plan({ id: 'a', date: '2027-03-24', end_date: '2027-03-24' })
-    const b = plan({ id: 'b', date: '2027-03-24', end_date: '2027-03-24' })
-    const c = plan({ id: 'c', date: '2027-03-25', end_date: '2027-03-25' })
-    expect(daysWithPlans([a, b, c])).toEqual(new Set(['2027-03-24', '2027-03-25']))
   })
 })
 

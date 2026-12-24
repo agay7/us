@@ -58,16 +58,6 @@ export function ownerColorsForDate(plans: CalendarPlan[], date: string): Set<Pla
   return owners
 }
 
-/**
- * Distinct start dates that have at least one plan. Kept only for
- * CalendarGrid.tsx's current (pre-Task-4) dot marker, which Task 4 replaces
- * with ownerColorsForDate — Task 4 deletes this function once that switch
- * lands, since it will have no remaining callers.
- */
-export function daysWithPlans(plans: CalendarPlan[]): Set<string> {
-  return new Set(plans.map((p) => p.date))
-}
-
 export function photoForDate(photos: CalendarDayPhoto[], date: string): CalendarDayPhoto | null {
   return photos.find((p) => p.date === date) ?? null
 }

@@ -5,14 +5,17 @@ import { createClient } from '@/lib/supabase/client'
 import {
   MAX_MONTH,
   MIN_MONTH,
-  daysWithPlans,
+  OWNER_COLOR,
   monthGridDays,
+  ownerColorsForDate,
   shiftMonth,
   type CalendarDayPhoto,
   type CalendarPlan,
+  type PlanOwner,
 } from '@/lib/calendario/plans'
 
 const WEEKDAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const OWNER_DOT_ORDER: PlanOwner[] = ['olaia', 'alberto', 'comun']
 
 function todayUTCString(): string {
   return new Date().toISOString().slice(0, 10)
@@ -63,7 +66,6 @@ export default function CalendarGrid({
     }
   }, [photoPaths, photos])
 
-  const markedDays = daysWithPlans(plans)
   const cells = monthGridDays(viewedMonth)
   const today = todayUTCString()
   const [year, month] = viewedMonth.split('-').map(Number)
@@ -106,7 +108,7 @@ export default function CalendarGrid({
       <div className="grid grid-cols-7 gap-1 p-3 pt-1">
         {cells.map((cell) => {
           const dayNum = Number(cell.date.slice(8, 10))
-          const hasPlan = markedDays.has(cell.date)
+          const owners = ownerColorsForDate(plans, cell.date)
           const thumbUrl = thumbUrls[cell.date]
           const isToday = cell.date === today
           const isSelected = cell.date === selectedDate
@@ -131,7 +133,17 @@ export default function CalendarGrid({
               )}
               <span className="relative z-10 flex h-full w-full flex-col items-center justify-center">
                 {dayNum}
-                {hasPlan && <span className="mt-0.5 h-1 w-1 rounded-full bg-blue-600" />}
+                {owners.size > 0 && (
+                  <span className="mt-0.5 flex gap-0.5">
+                    {OWNER_DOT_ORDER.filter((o) => owners.has(o)).map((o) => (
+                      <span
+                        key={o}
+                        className="h-1 w-1 rounded-full"
+                        style={{ backgroundColor: OWNER_COLOR[o] }}
+                      />
+                    ))}
+                  </span>
+                )}
               </span>
             </button>
           )
