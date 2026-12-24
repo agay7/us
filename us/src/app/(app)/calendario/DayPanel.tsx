@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { plansForDate, formatTime, type CalendarPlan } from '@/lib/calendario/plans'
+import { plansForDate, formatTime, type CalendarPlan, type CalendarDayPhoto } from '@/lib/calendario/plans'
+import DayPhoto from './DayPhoto'
 
 function PlanForm({
   initialTitle = '',
@@ -77,14 +78,18 @@ export default function DayPanel({
   date,
   currentUserId,
   plans,
+  photo,
   onPlansChanged,
+  onPhotoChanged,
   onClose,
 }: {
   spaceId: string
   date: string
   currentUserId: string
   plans: CalendarPlan[]
+  photo: CalendarDayPhoto | null
   onPlansChanged: () => void
+  onPhotoChanged: () => void
   onClose: () => void
 }) {
   const [adding, setAdding] = useState(false)
@@ -211,6 +216,14 @@ export default function DayPanel({
           + Añadir plan
         </button>
       )}
+
+      <DayPhoto
+        spaceId={spaceId}
+        date={date}
+        uploadedBy={currentUserId}
+        photo={photo}
+        onChanged={onPhotoChanged}
+      />
     </section>
   )
 }

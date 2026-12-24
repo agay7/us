@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSpaceId } from '@/lib/space-context'
 import { createClient } from '@/lib/supabase/client'
-import { defaultMonth, type CalendarDayPhoto, type CalendarPlan } from '@/lib/calendario/plans'
+import { defaultMonth, photoForDate, type CalendarDayPhoto, type CalendarPlan } from '@/lib/calendario/plans'
 import CalendarGrid from './CalendarGrid'
 import DayPanel from './DayPanel'
 
@@ -73,7 +73,9 @@ export default function CalendarioPage() {
             date={selectedDate}
             currentUserId={currentUserId}
             plans={plans}
+            photo={photoForDate(photos, selectedDate)}
             onPlansChanged={load}
+            onPhotoChanged={load}
             onClose={() => setSelectedDate(null)}
           />
         </div>
