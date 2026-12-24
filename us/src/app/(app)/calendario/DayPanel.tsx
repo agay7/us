@@ -8,12 +8,14 @@ function PlanForm({
   initialTitle = '',
   initialTime = '',
   busy,
+  error,
   onSubmit,
   onCancel,
 }: {
   initialTitle?: string
   initialTime?: string
   busy: boolean
+  error: string | null
   onSubmit: (title: string, time: string | null) => void
   onCancel: () => void
 }) {
@@ -51,6 +53,9 @@ function PlanForm({
         onChange={(e) => setTime(e.target.value)}
         className="rounded border bg-white px-2 py-1.5 text-sm"
       />
+
+      {error && <p className="text-xs text-red-600">{error}</p>}
+
       <div className="flex gap-2">
         <button
           type="submit"
@@ -85,6 +90,7 @@ export default function DayPanel({
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
   const dayPlans = plansForDate(plans, date)
   const heading = new Date(`${date}T00:00:00Z`).toLocaleDateString('es-ES', {
@@ -96,8 +102,9 @@ export default function DayPanel({
 
   async function handleAdd(title: string, time: string | null) {
     setBusy(true)
+    setFormError(null)
     const supabase = createClient()
-    await supabase.from('calendar_plans').insert({
+    const { error } = await supabase.from('calendar_plans').insert({
       space_id: spaceId,
       date,
       title,
@@ -105,15 +112,24 @@ export default function DayPanel({
       created_by: currentUserId,
     })
     setBusy(false)
+    if (error) {
+      setFormError('No se ha podido guardar el plan. Inténtalo de nuevo.')
+      return
+    }
     setAdding(false)
     onPlansChanged()
   }
 
   async function handleEdit(id: string, title: string, time: string | null) {
     setBusy(true)
+    setFormError(null)
     const supabase = createClient()
-    await supabase.from('calendar_plans').update({ title, time }).eq('id', id)
+    const { error } = await supabase.from('calendar_plans').update({ title, time }).eq('id', id)
     setBusy(false)
+    if (error) {
+      setFormError('No se ha podido guardar el plan. Inténtalo de nuevo.')
+      return
+    }
     setEditingId(null)
     onPlansChanged()
   }
@@ -121,7 +137,11 @@ export default function DayPanel({
   async function handleDelete(id: string) {
     if (!window.confirm('¿Eliminar este plan?')) return
     const supabase = createClient()
-    await supabase.from('calendar_plans').delete().eq('id', id)
+    const { error } = await supabase.from('calendar_plans').delete().eq('id', id)
+    if (error) {
+      alert('No se ha podido eliminar el plan.')
+      return
+    }
     onPlansChanged()
   }
 
@@ -142,8 +162,12 @@ export default function DayPanel({
               initialTitle={p.title}
               initialTime={formatTime(p.time) ?? ''}
               busy={busy}
+              error={formError}
               onSubmit={(title, time) => handleEdit(p.id, title, time)}
-              onCancel={() => setEditingId(null)}
+              onCancel={() => {
+                setFormError(null)
+                setEditingId(null)
+              }}
             />
           ) : (
             <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-gray-100 p-2 text-sm">
@@ -168,7 +192,15 @@ export default function DayPanel({
 
       {adding ? (
         <div className="mt-2">
-          <PlanForm busy={busy} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
+          <PlanForm
+            busy={busy}
+            error={formError}
+            onSubmit={handleAdd}
+            onCancel={() => {
+              setFormError(null)
+              setAdding(false)
+            }}
+          />
         </div>
       ) : (
         <button
