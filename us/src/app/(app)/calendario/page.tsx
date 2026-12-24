@@ -69,6 +69,7 @@ export default function CalendarioPage() {
       {selectedDate && (
         <div className="px-3">
           <DayPanel
+            key={selectedDate}
             spaceId={spaceId}
             date={selectedDate}
             currentUserId={currentUserId}

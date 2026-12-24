@@ -3,11 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const ITEMS = [
+type NavItem = { href: string; label: string; icon: string; match?: string[] }
+
+const ITEMS: NavItem[] = [
   { href: '/inicio', label: 'Inicio', icon: '🏠' },
   { href: '/viajes', label: 'Viajes', icon: '✈️' },
   { href: '/tablon', label: 'Tablón', icon: '📌' },
-  { href: '/retos', label: 'Retos y objetivos', icon: '🏆' },
+  { href: '/retos', label: 'Retos y objetivos', icon: '🏆', match: ['/retos', '/objetivos'] },
   { href: '/calendario', label: 'Calendario', icon: '📅' },
 ]
 
@@ -17,7 +19,7 @@ export default function BottomNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 flex border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
       {ITEMS.map((item) => {
-        const active = pathname.startsWith(item.href)
+        const active = (item.match ?? [item.href]).some((p) => pathname.startsWith(p))
         return (
           <Link
             key={item.href}

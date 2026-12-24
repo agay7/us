@@ -21,10 +21,10 @@ export default function DayPhoto({
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const storagePath = photo?.storage_path ?? null
 
   useEffect(() => {
-    if (!storagePath) {
+    const path = photo?.storage_path ?? null
+    if (!path) {
       setUrl(null)
       return
     }
@@ -32,7 +32,7 @@ export default function DayPhoto({
     const supabase = createClient()
     supabase.storage
       .from('calendar-photos')
-      .createSignedUrl(storagePath, 3600)
+      .createSignedUrl(path, 3600)
       .then(({ data }) => {
         if (cancelled) return
         setUrl(data?.signedUrl ?? null)
@@ -40,7 +40,7 @@ export default function DayPhoto({
     return () => {
       cancelled = true
     }
-  }, [storagePath])
+  }, [photo])
 
   useEffect(() => {
     if (!lightboxOpen) return
