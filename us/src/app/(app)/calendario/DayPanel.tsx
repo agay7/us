@@ -242,6 +242,17 @@ export default function DayPanel({
               <span>
                 {formatTime(p.time) && <b className="mr-1">{formatTime(p.time)}</b>}
                 {p.title}
+                {p.end_date !== p.date && (
+                  <span className="ml-1 text-xs text-gray-500">
+                    (hasta{' '}
+                    {new Date(`${p.end_date}T00:00:00Z`).toLocaleDateString('es-ES', {
+                      day: 'numeric',
+                      month: 'short',
+                      timeZone: 'UTC',
+                    })}
+                    )
+                  </span>
+                )}
               </span>
               <span className="flex shrink-0 gap-2 text-xs">
                 <button type="button" onClick={() => setEditingId(p.id)} className="text-blue-600 underline">

@@ -99,6 +99,9 @@ describe('formatTime', () => {
 
 describe('monthGridDays', () => {
   it('builds a Monday-first grid covering the full month in complete weeks', () => {
+    // March 2027 starts on a Monday (verified: Jan 1 2027 is a Friday, and
+    // Jan (31) + Feb (28, not a leap year) = 59 days later, 59 mod 7 = 3,
+    // Friday + 3 = Monday) and has 31 days, so the grid pads to 35 cells.
     const cells = monthGridDays('2027-03')
     expect(cells.length % 7).toBe(0)
     expect(cells[0].date).toBe('2027-03-01')
@@ -107,6 +110,8 @@ describe('monthGridDays', () => {
   })
 
   it('includes dimmed leading days from the previous month when the 1st is not a Monday', () => {
+    // Jan 1 2027 is a Friday, so the grid must lead with Mon-Thu from
+    // the last week of December 2026.
     const cells = monthGridDays('2027-01')
     expect(cells[0].date).toBe('2026-12-28')
     expect(cells[0].inMonth).toBe(false)
