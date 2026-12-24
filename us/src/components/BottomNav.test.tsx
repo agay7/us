@@ -13,11 +13,12 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: /inicio/i })).not.toHaveAttribute('aria-current')
   })
 
-  it('renders all five sections', () => {
+  it('renders five sections, with Retos and Objetivos merged into one', () => {
     render(<BottomNav />)
-    ;['Inicio', 'Viajes', 'Tablón', 'Retos', 'Objetivos'].forEach((label) => {
+    ;['Inicio', 'Viajes', 'Tablón', 'Retos y objetivos', 'Calendario'].forEach((label) => {
       expect(screen.getByRole('link', { name: new RegExp(label, 'i') })).toBeInTheDocument()
     })
+    expect(screen.getAllByRole('link')).toHaveLength(5)
   })
 
   it('does not list Perfil (it lives in the top-right avatar)', () => {

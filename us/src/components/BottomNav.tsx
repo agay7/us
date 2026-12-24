@@ -7,8 +7,8 @@ const ITEMS = [
   { href: '/inicio', label: 'Inicio', icon: '🏠' },
   { href: '/viajes', label: 'Viajes', icon: '✈️' },
   { href: '/tablon', label: 'Tablón', icon: '📌' },
-  { href: '/retos', label: 'Retos', icon: '🏆' },
-  { href: '/objetivos', label: 'Objetivos', icon: '🎯' },
+  { href: '/retos', label: 'Retos y objetivos', icon: '🏆' },
+  { href: '/calendario', label: 'Calendario', icon: '📅' },
 ]
 
 export default function BottomNav() {

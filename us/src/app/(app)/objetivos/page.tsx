@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import { computeStreakWeeks } from '@/lib/streak'
 import { savingsProgress, milestoneProgress } from '@/lib/objetivos/progress'
+import RetosObjetivosTabs from '@/components/RetosObjetivosTabs'
 import AddGoalForm from './AddGoalForm'
 
 type GoalCategory = 'savings' | 'habit' | 'life'
@@ -212,7 +213,8 @@ export default function ObjetivosPage() {
 
   return (
     <main className="pb-4">
-      <h1 className="p-3 pb-0 text-2xl font-bold">Objetivos</h1>
+      <h1 className="p-3 pb-0 pr-16 text-2xl font-bold">Objetivos</h1>
+      <RetosObjetivosTabs />
 
       <div className="flex flex-wrap gap-2 p-3 text-xs">
         <button

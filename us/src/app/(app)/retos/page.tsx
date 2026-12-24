@@ -7,6 +7,7 @@ import { usePartnerInfo } from '@/lib/usePartnerName'
 import { computeLeaderboard, type PointEntry } from '@/lib/retos/points'
 import { computeStreakWeeks } from '@/lib/streak'
 import Avatar from '@/components/Avatar'
+import RetosObjetivosTabs from '@/components/RetosObjetivosTabs'
 import ProposeChallengeForm from './ProposeChallengeForm'
 
 type ChallengeStatus = 'pending_acceptance' | 'active' | 'completed' | 'declined'
@@ -165,7 +166,8 @@ export default function RetosPage() {
 
   return (
     <main className="pb-4">
-      <h1 className="p-3 pb-0 text-2xl font-bold">Retos</h1>
+      <h1 className="p-3 pb-0 pr-16 text-2xl font-bold">Retos</h1>
+      <RetosObjetivosTabs />
 
       {sortedLeaderboard.length > 0 && (
         <div className="mx-3 mt-3 flex justify-around rounded-xl bg-gray-100 p-3 text-gray-900">
