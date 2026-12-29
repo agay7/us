@@ -20,6 +20,7 @@ const VisitMap = dynamic(() => import('./VisitMap'), { ssr: false })
 type VisitRow = {
   id: string
   visited_at: string | null
+  note: string | null
   created_by: string
   places: { id: string; name: string; scope: Zone; lat: number | null; lng: number | null } | null
   place_visit_participants: { user_id: string; profiles: { display_name: string } | null }[]
@@ -49,7 +50,7 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
     const { data } = await supabase
       .from('place_visits')
       .select(
-        'id, visited_at, created_by, places(id, name, scope, lat, lng), place_visit_participants(user_id, profiles(display_name)), visit_photos(id, url)'
+        'id, visited_at, note, created_by, places(id, name, scope, lat, lng), place_visit_participants(user_id, profiles(display_name)), visit_photos(id, url)'
       )
       .eq('space_id', spaceId)
       .order('visited_at', { ascending: false, nullsFirst: false })
@@ -261,7 +262,8 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
           <EditVisitForm
             spaceId={spaceId}
             visitId={visit.id}
-            initialMonth={visit.visited_at ? visit.visited_at.slice(0, 7) : ''}
+            initialDate={visit.visited_at ?? ''}
+            initialNote={visit.note ?? ''}
             initialTogether={visit.place_visit_participants.length >= 2}
             hasPartner={partnerName !== null}
             soloCategory={soloCategory}

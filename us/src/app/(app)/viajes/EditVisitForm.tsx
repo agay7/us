@@ -8,7 +8,8 @@ import PhotoPicker from './PhotoPicker'
 export default function EditVisitForm({
   spaceId,
   visitId,
-  initialMonth,
+  initialDate,
+  initialNote,
   initialTogether,
   hasPartner,
   soloCategory,
@@ -17,14 +18,16 @@ export default function EditVisitForm({
 }: {
   spaceId: string
   visitId: string
-  initialMonth: string
+  initialDate: string
+  initialNote: string
   initialTogether: boolean
   hasPartner: boolean
   soloCategory: MarkerCategory
   onDone: () => void
   onCancel: () => void
 }) {
-  const [month, setMonth] = useState(initialMonth)
+  const [date, setDate] = useState(initialDate)
+  const [note, setNote] = useState(initialNote)
   const [together, setTogether] = useState(initialTogether)
   const [photos, setPhotos] = useState<FileList | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +44,8 @@ export default function EditVisitForm({
 
     const { error: updateError } = await supabase.rpc('update_visit', {
       p_visit_id: visitId,
-      p_visited_at: month ? `${month}-01` : null,
+      p_visited_at: date || null,
+      p_note: note.trim() || null,
       p_together: hasPartner && together,
     })
     if (updateError) {
@@ -72,14 +76,25 @@ export default function EditVisitForm({
       onSubmit={handleSubmit}
       className="mt-2 flex flex-col gap-2 rounded-xl border border-blue-200 bg-white p-3"
     >
-      <label htmlFor={`edit-month-${visitId}`} className="text-sm">
-        Mes y año de la visita
+      <label htmlFor={`edit-date-${visitId}`} className="text-sm">
+        Fecha de la visita
       </label>
       <input
-        id={`edit-month-${visitId}`}
-        type="month"
-        value={month}
-        onChange={(e) => setMonth(e.target.value)}
+        id={`edit-date-${visitId}`}
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        className="rounded border px-3 py-2"
+      />
+
+      <label htmlFor={`edit-note-${visitId}`} className="text-sm">
+        Nota
+      </label>
+      <textarea
+        id={`edit-note-${visitId}`}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        rows={2}
         className="rounded border px-3 py-2"
       />
 

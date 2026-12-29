@@ -26,7 +26,8 @@ export default function AddVisitForm({
   const [zone, setZone] = useState<Zone>(initialZone ?? 'spain')
   const [together, setTogether] = useState(false)
   const [hasPartner, setHasPartner] = useState(false)
-  const [month, setMonth] = useState('')
+  const [date, setDate] = useState('')
+  const [note, setNote] = useState('')
   const [photos, setPhotos] = useState<FileList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -78,8 +79,8 @@ export default function AddVisitForm({
     const { data: visitId, error: visitError } = await supabase.rpc('add_visit', {
       p_space_id: spaceId,
       p_place_id: placeId,
-      p_visited_at: month ? `${month}-01` : null,
-      p_note: null,
+      p_visited_at: date || null,
+      p_note: note.trim() || null,
       p_together: together && hasPartner,
     })
     if (visitError) {
@@ -160,14 +161,25 @@ export default function AddVisitForm({
         <p className="text-xs text-gray-500">Tu pareja todavía no se ha unido a este space.</p>
       )}
 
-      <label htmlFor="visit-month" className="text-sm">
-        Mes y año de la visita (opcional)
+      <label htmlFor="visit-date" className="text-sm">
+        Fecha de la visita (opcional)
       </label>
       <input
-        id="visit-month"
-        type="month"
-        value={month}
-        onChange={(e) => setMonth(e.target.value)}
+        id="visit-date"
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        className="rounded border px-3 py-2"
+      />
+
+      <label htmlFor="visit-note" className="text-sm">
+        Nota (opcional)
+      </label>
+      <textarea
+        id="visit-note"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        rows={2}
         className="rounded border px-3 py-2"
       />
 
