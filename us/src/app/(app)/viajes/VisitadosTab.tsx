@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
 import { formatVisitSummary, type Participant } from '@/lib/viajes/formatVisit'
-import { getMarkerCategory, type MarkerCategory } from '@/lib/viajes/markerCategory'
+import { getMarkerCategory, countPlacesByCategory, type MarkerCategory } from '@/lib/viajes/markerCategory'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import type { Zone } from '@/lib/viajes/zones'
 import type { MapPlace } from './VisitMap'
@@ -139,12 +139,13 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
     [visits]
   )
 
-  const { personFiltered, mapPlaces, placeCategory } = useMemo(() => {
+  const { personFiltered, mapPlaces, placeCategory, categoryCounts } = useMemo(() => {
     if (currentUserId === null) {
       return {
         personFiltered: [] as VisitRow[],
         mapPlaces: [] as MapPlace[],
         placeCategory: new Map<string, MarkerCategory>(),
+        categoryCounts: { all: 0, together: 0, me: 0, partner: 0 },
       }
     }
 
@@ -197,7 +198,7 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
       }
     })
 
-    return { personFiltered, mapPlaces, placeCategory }
+    return { personFiltered, mapPlaces, placeCategory, categoryCounts: countPlacesByCategory(placeCategory) }
   }, [visits, zone, personFilter, currentUserId, searchQuery])
 
   // With no single-category filter picked, split the list into "En
@@ -336,26 +337,26 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
           onClick={() => setPersonFilter('all')}
           className={`rounded-full border px-3 py-1 ${personFilter === 'all' ? '' : 'opacity-50'}`}
         >
-          Todos
+          Todos ({categoryCounts.all})
         </button>
         <button
           onClick={() => setPersonFilter('me')}
           className={`rounded-full border px-3 py-1 ${personFilter === 'me' ? '' : 'opacity-50'}`}
         >
-          Tú
+          Tú ({categoryCounts.me})
         </button>
         <button
           onClick={() => setPersonFilter('together')}
           className={`rounded-full border px-3 py-1 ${personFilter === 'together' ? '' : 'opacity-50'}`}
         >
-          En común
+          En común ({categoryCounts.together})
         </button>
         {partnerName && (
           <button
             onClick={() => setPersonFilter('partner')}
             className={`rounded-full border px-3 py-1 ${personFilter === 'partner' ? '' : 'opacity-50'}`}
           >
-            {partnerName}
+            {partnerName} ({categoryCounts.partner})
           </button>
         )}
       </div>

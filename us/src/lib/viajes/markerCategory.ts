@@ -22,3 +22,14 @@ export function getMarkerCategory(
   if (uniqueParticipants.has(currentUserId)) return 'me'
   return 'partner'
 }
+
+export function countPlacesByCategory(
+  placeCategory: Map<string, MarkerCategory>
+): Record<MarkerCategory | 'all', number> {
+  const counts: Record<MarkerCategory | 'all', number> = { all: 0, together: 0, me: 0, partner: 0 }
+  for (const category of placeCategory.values()) {
+    counts[category]++
+    counts.all++
+  }
+  return counts
+}
