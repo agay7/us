@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
 import { formatVisitSummary, type Participant } from '@/lib/viajes/formatVisit'
 import { getMarkerCategory, countPlacesByCategory, type MarkerCategory } from '@/lib/viajes/markerCategory'
+import { groupVisitsIntoTrips } from '@/lib/viajes/groupTrips'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import type { Zone } from '@/lib/viajes/zones'
 import type { MapPlace } from './VisitMap'
@@ -296,6 +297,34 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
     return Array.from(byPlaceId.values())
   }
 
+  function formatTripRange(startDate: string, endDate: string): string {
+    const fmt = (d: string) =>
+      new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+    return startDate === endDate ? fmt(startDate) : `${fmt(startDate)} – ${fmt(endDate)}`
+  }
+
+  function renderTripGroups(groupVisits: VisitRow[]) {
+    const { trips, undated } = groupVisitsIntoTrips(groupVisits)
+    return (
+      <>
+        {trips.map((trip) => (
+          <div key={`${trip.startDate}-${trip.endDate}-${trip.placeNames.join('-')}`} className="mb-3">
+            <h4 className="mb-1 text-xs font-semibold text-gray-500">
+              {formatTripRange(trip.startDate, trip.endDate)} · {trip.placeNames.join(', ')}
+            </h4>
+            {groupByPlace(trip.visits).map(renderPlaceCard)}
+          </div>
+        ))}
+        {undated.length > 0 && (
+          <div className="mb-3">
+            <h4 className="mb-1 text-xs font-semibold text-gray-500">Sin fecha</h4>
+            {groupByPlace(undated).map(renderPlaceCard)}
+          </div>
+        )}
+      </>
+    )
+  }
+
   function countPlaces(countVisits: VisitRow[]): number {
     return new Set(countVisits.filter((v) => v.places).map((v) => v.places!.id)).size
   }
@@ -303,6 +332,7 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
   function renderPlaceCard(placeVisits: VisitRow[]) {
     const place = placeVisits[0].places!
     const isHighlighted = highlightedPlaceId === place.id
+    const missingCoords = place.lat == null || place.lng == null
     return (
       <div
         key={place.id}
@@ -314,7 +344,14 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
           isHighlighted ? 'ring-2 ring-blue-500' : ''
         }`}
       >
-        <p className="font-bold">{place.name}</p>
+        <p className="font-bold">
+          {place.name}
+          {missingCoords && (
+            <span className="ml-1 text-xs font-normal text-amber-600" title="Sin ubicación en el mapa">
+              ⚠️ sin ubicación en el mapa
+            </span>
+          )}
+        </p>
         {placeVisits.map(renderVisitEntry)}
       </div>
     )
@@ -387,7 +424,7 @@ export default function VisitadosTab({ spaceId, zone }: { spaceId: string; zone:
                   {section.label} ({countPlaces(section.visits)})
                 </h3>
               )}
-              {groupByPlace(section.visits).map(renderPlaceCard)}
+              {renderTripGroups(section.visits)}
             </div>
           ))}
 
