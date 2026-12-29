@@ -10,14 +10,20 @@ import PhotoPicker from './PhotoPicker'
 export default function AddVisitForm({
   spaceId,
   existingPlaceNames,
+  initialName,
+  initialZone,
+  initialPlaceId,
   onDone,
 }: {
   spaceId: string
   existingPlaceNames: Set<string>
+  initialName?: string
+  initialZone?: Zone
+  initialPlaceId?: string
   onDone: () => void
 }) {
-  const [name, setName] = useState('')
-  const [zone, setZone] = useState<Zone>('spain')
+  const [name, setName] = useState(initialName ?? '')
+  const [zone, setZone] = useState<Zone>(initialZone ?? 'spain')
   const [together, setTogether] = useState(false)
   const [hasPartner, setHasPartner] = useState(false)
   const [month, setMonth] = useState('')
@@ -34,7 +40,10 @@ export default function AddVisitForm({
       .then(({ data }) => setHasPartner((data?.length ?? 0) >= 2))
   }, [spaceId])
 
-  const isDuplicate = existingPlaceNames.has(name.trim().toLowerCase())
+  // When converting an existing place (e.g. from the wishlist), the place
+  // is already known — skip the duplicate-name check and the name/zone
+  // inputs entirely, since there's nothing to create or rename here.
+  const isDuplicate = !initialPlaceId && existingPlaceNames.has(name.trim().toLowerCase())
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -48,18 +57,22 @@ export default function AddVisitForm({
     setLoading(true)
 
     const supabase = createClient()
-    const geocoded = await geocodePlace(name)
 
-    const { data: placeId, error: placeError } = await supabase.rpc('find_or_create_place', {
-      p_name: name,
-      p_scope: zone,
-      p_lat: geocoded?.lat ?? null,
-      p_lng: geocoded?.lng ?? null,
-    })
-    if (placeError) {
-      setLoading(false)
-      setError(placeError.message)
-      return
+    let placeId = initialPlaceId
+    if (!placeId) {
+      const geocoded = await geocodePlace(name)
+      const { data, error: placeError } = await supabase.rpc('find_or_create_place', {
+        p_name: name,
+        p_scope: zone,
+        p_lat: geocoded?.lat ?? null,
+        p_lng: geocoded?.lng ?? null,
+      })
+      if (placeError) {
+        setLoading(false)
+        setError(placeError.message)
+        return
+      }
+      placeId = data
     }
 
     const { data: visitId, error: visitError } = await supabase.rpc('add_visit', {
@@ -94,39 +107,45 @@ export default function AddVisitForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 p-4">
-      <label htmlFor="place-name" className="sr-only">
-        Nombre del sitio
-      </label>
-      <input
-        id="place-name"
-        required
-        autoComplete="off"
-        placeholder="Ej. Roma, Italia"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        className="rounded border px-3 py-2"
-      />
-      {isDuplicate && (
-        <p className="text-xs text-amber-600">
-          Ya tienes &quot;{name.trim()}&quot; registrado. Edita esa visita en la lista si fue de otra forma.
-        </p>
-      )}
+      {initialPlaceId ? (
+        <p className="font-bold">{name}</p>
+      ) : (
+        <>
+          <label htmlFor="place-name" className="sr-only">
+            Nombre del sitio
+          </label>
+          <input
+            id="place-name"
+            required
+            autoComplete="off"
+            placeholder="Ej. Roma, Italia"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="rounded border px-3 py-2"
+          />
+          {isDuplicate && (
+            <p className="text-xs text-amber-600">
+              Ya tienes &quot;{name.trim()}&quot; registrado. Edita esa visita en la lista si fue de otra forma.
+            </p>
+          )}
 
-      <label htmlFor="place-zone" className="sr-only">
-        Zona
-      </label>
-      <select
-        id="place-zone"
-        value={zone}
-        onChange={(e) => setZone(e.target.value as Zone)}
-        className="rounded border px-3 py-2"
-      >
-        {ZONES.map((z) => (
-          <option key={z.value} value={z.value}>
-            {z.icon} {z.label}
-          </option>
-        ))}
-      </select>
+          <label htmlFor="place-zone" className="sr-only">
+            Zona
+          </label>
+          <select
+            id="place-zone"
+            value={zone}
+            onChange={(e) => setZone(e.target.value as Zone)}
+            className="rounded border px-3 py-2"
+          >
+            {ZONES.map((z) => (
+              <option key={z.value} value={z.value}>
+                {z.icon} {z.label}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
 
       <label className="flex items-center gap-2 text-sm">
         <input
