@@ -15,7 +15,9 @@ export function formatVisitSummary(participants: Participant[], visitedAt: strin
   }
 
   const date = new Date(`${visitedAt}T00:00:00`)
-  const monthYear = capitalize(date.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))
+  const fullDate = capitalize(
+    date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+  )
 
-  return `${who} · ${monthYear}`
+  return `${who} · ${fullDate}`
 }
