@@ -88,7 +88,11 @@ export default function PendientesTab({
 
   async function handleMarkVisitedDone(wishlistId: string) {
     const supabase = createClient()
-    await supabase.rpc('delete_wishlist_item', { p_wishlist_id: wishlistId })
+    const { error } = await supabase.rpc('delete_wishlist_item', { p_wishlist_id: wishlistId })
+    if (error) {
+      alert(error.message)
+      return
+    }
     setConvertingId(null)
     load()
   }
@@ -131,14 +135,16 @@ export default function PendientesTab({
   function renderActions(row: WishlistRow) {
     return (
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <div className="flex gap-1 text-xs">
-          <button onClick={() => handleSwapRank(row.id, 'up')} aria-label="Subir">
-            ↑
-          </button>
-          <button onClick={() => handleSwapRank(row.id, 'down')} aria-label="Bajar">
-            ↓
-          </button>
-        </div>
+        {zone === 'all' && (
+          <div className="flex gap-1 text-xs">
+            <button onClick={() => handleSwapRank(row.id, 'up')} aria-label="Subir">
+              ↑
+            </button>
+            <button onClick={() => handleSwapRank(row.id, 'down')} aria-label="Bajar">
+              ↓
+            </button>
+          </div>
+        )}
         <div className="flex gap-2 text-xs">
           <button onClick={() => setConvertingId(row.id)} className="text-green-700">
             Visto
