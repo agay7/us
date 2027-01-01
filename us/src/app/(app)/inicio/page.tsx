@@ -15,6 +15,7 @@ export default function InicioPage() {
   const [spaceName, setSpaceName] = useState<string | null>(null)
   const [posts, setPosts] = useState<PostRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -27,7 +28,7 @@ export default function InicioPage() {
 
     const { data: userData } = await supabase.auth.getUser()
     const uid = userData.user?.id ?? null
-    const [{ data: spaceData }, { data: postsData }] = await Promise.all([
+    const [{ data: spaceData }, { data: postsData, error: postsError }] = await Promise.all([
       supabase.from('spaces').select('name').eq('id', spaceId).maybeSingle(),
       supabase
         .from('posts')
@@ -41,6 +42,7 @@ export default function InicioPage() {
 
     setCurrentUserId(uid)
     setSpaceName((spaceData as { name: string } | null)?.name ?? null)
+    setLoadError(postsError ? 'No se han podido cargar los anuncios.' : null)
     setPosts((postsData as unknown as PostRow[]) ?? [])
     setLoading(false)
   }, [spaceId])
@@ -80,6 +82,7 @@ export default function InicioPage() {
     const { error } = await supabase.rpc('toggle_pin_post', { p_post_id: postId })
     if (error) {
       alert('No se ha podido fijar el anuncio.')
+      load()
       return
     }
     load()
@@ -91,6 +94,7 @@ export default function InicioPage() {
     const { error } = await supabase.rpc('delete_post', { p_post_id: postId })
     if (error) {
       alert('No se ha podido eliminar.')
+      load()
       return
     }
     load()
@@ -113,6 +117,8 @@ export default function InicioPage() {
       </div>
 
       <div className="flex flex-col gap-3 p-3">
+        {loadError && <p className="text-sm text-red-600">{loadError}</p>}
+
         {composerOpen && (
           <PostForm
             kind="announcement"

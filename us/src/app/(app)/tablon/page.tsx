@@ -61,6 +61,7 @@ export default function TablonPage() {
       setFormError('No se ha podido publicar. Inténtalo de nuevo.')
       return
     }
+    setCategory(values.category as PostCategory)
     setComposerOpen(false)
     load()
   }
@@ -108,6 +109,7 @@ export default function TablonPage() {
 
         {composerOpen && (
           <PostForm
+            key={category}
             kind="review"
             initialCategory={category}
             busy={busy}
