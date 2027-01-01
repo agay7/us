@@ -7,10 +7,10 @@ type NavItem = { href: string; label: string; icon: string; match?: string[] }
 
 const ITEMS: NavItem[] = [
   { href: '/inicio', label: 'Inicio', icon: '🏠' },
-  { href: '/viajes', label: 'Viajes', icon: '✈️' },
+  { href: '/calendario', label: 'Calendario', icon: '📅' },
   { href: '/tablon', label: 'Tablón', icon: '📌' },
   { href: '/retos', label: 'Retos y objetivos', icon: '🏆', match: ['/retos', '/objetivos'] },
-  { href: '/calendario', label: 'Calendario', icon: '📅' },
+  { href: '/viajes', label: 'Viajes', icon: '✈️' },
 ]
 
 export default function BottomNav() {
