@@ -66,6 +66,27 @@ describe('BookCard', () => {
     expect(onSaveProgress).toHaveBeenCalledWith(400) // clamped to total_pages
   })
 
+  it('saves the clamped page typed into the input (lower bound)', async () => {
+    const user = userEvent.setup()
+    const onSaveProgress = vi.fn()
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} />
+    )
+    const input = screen.getByLabelText('Página actual')
+    await user.clear(input)
+    await user.type(input, '-5')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSaveProgress).toHaveBeenCalledWith(0) // clamped to 0
+  })
+
+  it('disables the input and button, and shows "Guardando...", while saving', () => {
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={true} saveError={null} />
+    )
+    expect(screen.getByRole('button', { name: 'Guardando...' })).toBeDisabled()
+    expect(screen.getByLabelText('Página actual')).toBeDisabled()
+  })
+
   it('shows the save error when present', () => {
     render(
       <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError="No se ha podido guardar." />

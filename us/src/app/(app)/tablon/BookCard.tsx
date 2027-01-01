@@ -45,6 +45,7 @@ function ProgressRow({
               max={totalPages}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
+              disabled={saving}
               className="w-20 rounded border bg-white px-2 py-1 text-xs"
             />
           </label>
