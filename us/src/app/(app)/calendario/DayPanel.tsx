@@ -149,12 +149,15 @@ export default function DayPanel({
   const [formError, setFormError] = useState<string | null>(null)
 
   const dayPlans = plansForDate(plans, date)
-  const heading = new Date(`${date}T00:00:00Z`).toLocaleDateString('es-ES', {
+  const rawHeading = new Date(`${date}T00:00:00Z`).toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
   })
+  // Tailwind's `capitalize` transforms every word (turning "de" into "De"),
+  // so capitalize only the leading character here instead of via CSS.
+  const heading = rawHeading.charAt(0).toUpperCase() + rawHeading.slice(1)
 
   async function handleAdd(title: string, time: string | null, owner: PlanOwner, endDate: string) {
     setBusy(true)
@@ -209,7 +212,7 @@ export default function DayPanel({
   return (
     <section className="rounded-xl bg-white p-3 text-gray-900 shadow">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold capitalize">{heading}</h2>
+        <h2 className="text-base font-bold">{heading}</h2>
         <button type="button" onClick={onClose} aria-label="Cerrar" className="text-sm text-gray-500">
           ✕
         </button>

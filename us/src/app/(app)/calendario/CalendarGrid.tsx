@@ -69,11 +69,14 @@ export default function CalendarGrid({
   const cells = monthGridDays(viewedMonth)
   const today = todayUTCString()
   const [year, month] = viewedMonth.split('-').map(Number)
-  const monthLabel = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('es-ES', {
+  const rawMonthLabel = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('es-ES', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   })
+  // Tailwind's `capitalize` transforms every word (turning "de" into "De"),
+  // so capitalize only the leading character here instead of via CSS.
+  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1)
 
   return (
     <div>
@@ -87,7 +90,7 @@ export default function CalendarGrid({
         >
           ‹
         </button>
-        <h2 className="text-sm font-semibold capitalize">{monthLabel}</h2>
+        <h2 className="text-sm font-semibold">{monthLabel}</h2>
         <button
           type="button"
           onClick={() => onMonthChange(shiftMonth(viewedMonth, 1))}
