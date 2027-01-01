@@ -1,0 +1,75 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import BookCard from './BookCard'
+import type { PostRow } from '@/lib/tablon/posts'
+
+function book(over: Partial<PostRow> = {}): PostRow {
+  return {
+    id: 'b1',
+    kind: 'review',
+    title: 'Proyecto Hail Mary',
+    body: null,
+    category: 'libros',
+    rating: null,
+    is_pinned: false,
+    created_by: 'u1',
+    created_at: new Date(2020, 2, 10, 12, 0, 0).toISOString(),
+    profiles: null,
+    cover_path: null,
+    total_pages: 400,
+    ...over,
+  }
+}
+
+describe('BookCard', () => {
+  it('shows a placeholder icon when there is no cover', () => {
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+    )
+    expect(screen.getByRole('img', { name: 'Sin portada' })).toBeInTheDocument()
+  })
+
+  it('shows the cover image when a URL is provided', () => {
+    render(
+      <BookCard post={book()} coverUrl="https://example.com/cover.jpg" currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+    )
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'https://example.com/cover.jpg')
+  })
+
+  it('shows both readers\' progress, with only "Tú" editable', () => {
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+    )
+    expect(screen.getByText('100/400 · 25%')).toBeInTheDocument()
+    expect(screen.getByText('50/400 · 13%')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1)
+  })
+
+  it('shows "Terminado" once a reader reaches the total', () => {
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={400} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+    )
+    expect(screen.getByText('✓ Terminado')).toBeInTheDocument()
+  })
+
+  it('saves the clamped page typed into the input', async () => {
+    const user = userEvent.setup()
+    const onSaveProgress = vi.fn()
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} />
+    )
+    const input = screen.getByLabelText('Página actual')
+    await user.clear(input)
+    await user.type(input, '9999')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSaveProgress).toHaveBeenCalledWith(400) // clamped to total_pages
+  })
+
+  it('shows the save error when present', () => {
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError="No se ha podido guardar." />
+    )
+    expect(screen.getByText('No se ha podido guardar.')).toBeInTheDocument()
+  })
+})
