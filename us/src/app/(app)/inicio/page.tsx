@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSpaceId } from '@/lib/space-context'
 import { createClient } from '@/lib/supabase/client'
 import { usePartnerInfo } from '@/lib/usePartnerName'
-import { sortAnnouncements, timeAgo, type PostRow } from '@/lib/tablon/posts'
+import { sortAnnouncements, timeAgo, weekStartLocal, type PostRow } from '@/lib/tablon/posts'
 import Avatar from '@/components/Avatar'
 import PostForm, { type PostFormValues } from '@/components/PostForm'
+import WeekStrip from './WeekStrip'
 
 export default function InicioPage() {
   const spaceId = useSpaceId()
@@ -19,6 +20,8 @@ export default function InicioPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [weekStart, setWeekStart] = useState(weekStartLocal())
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const requestIdRef = useRef(0)
 
   const load = useCallback(async () => {
@@ -168,6 +171,15 @@ export default function InicioPage() {
             </div>
           </article>
         ))}
+
+        <WeekStrip
+          posts={posts}
+          weekStart={weekStart}
+          onWeekChange={setWeekStart}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          nameFor={nameFor}
+        />
       </div>
     </main>
   )
