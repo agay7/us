@@ -175,7 +175,10 @@ export default function InicioPage() {
         <WeekStrip
           posts={posts}
           weekStart={weekStart}
-          onWeekChange={setWeekStart}
+          onWeekChange={(w) => {
+            setWeekStart(w)
+            setSelectedDate(null)
+          }}
           selectedDate={selectedDate}
           onSelectDate={setSelectedDate}
           nameFor={nameFor}

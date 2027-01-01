@@ -14,7 +14,7 @@ function post(over: Partial<PostRow>): PostRow {
     rating: null,
     is_pinned: false,
     created_by: 'u',
-    created_at: '2020-03-10T12:00:00.000Z',
+    created_at: new Date(2020, 2, 10, 12, 0, 0).toISOString(),
     profiles: null,
     ...over,
   }
@@ -24,7 +24,7 @@ const WEEK_START = '2020-03-09' // a Monday, safely in the past
 
 describe('WeekStrip', () => {
   it('puts a dot under the day that had an announcement, not the others', () => {
-    const posts = [post({ id: 'a', created_at: '2020-03-10T12:00:00.000Z' })]
+    const posts = [post({ id: 'a', created_at: new Date(2020, 2, 10, 12, 0, 0).toISOString() })]
     render(
       <WeekStrip
         posts={posts}
@@ -59,7 +59,9 @@ describe('WeekStrip', () => {
   })
 
   it('shows that day\'s announcements, read-only, when selectedDate matches', () => {
-    const posts = [post({ id: 'a', body: 'Recuerda comprar pan', created_at: '2020-03-10T12:00:00.000Z' })]
+    const posts = [
+      post({ id: 'a', body: 'Recuerda comprar pan', created_at: new Date(2020, 2, 10, 12, 0, 0).toISOString() }),
+    ]
     render(
       <WeekStrip
         posts={posts}
@@ -101,5 +103,19 @@ describe('WeekStrip', () => {
       />
     )
     expect(screen.getByRole('button', { name: 'Semana siguiente' })).toBeDisabled()
+  })
+
+  it('enables "next week" for a week safely in the past', () => {
+    render(
+      <WeekStrip
+        posts={[]}
+        weekStart={WEEK_START}
+        onWeekChange={() => {}}
+        selectedDate={null}
+        onSelectDate={() => {}}
+        nameFor={() => 'Tú'}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'Semana siguiente' })).not.toBeDisabled()
   })
 })
