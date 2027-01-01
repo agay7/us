@@ -4,7 +4,15 @@ import { weekDays, shiftWeek, weekStartLocal, announcementsOnDate, type PostRow 
 
 const WEEKDAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
+// Tailwind's `capitalize` transforms every word (turning "de" into "De"), so
+// these capitalize only the leading character themselves and skip that class.
+function capitalizeFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 function weekRangeLabel(weekStart: string): string {
+  // Always starts with a numeric day, never a word, so unlike dayHeading below
+  // there is no leading word to capitalize here.
   const [y, m, d] = weekStart.split('-').map(Number)
   const start = new Date(y, m - 1, d)
   const end = new Date(y, m - 1, d + 6)
@@ -17,7 +25,8 @@ function weekRangeLabel(weekStart: string): string {
 
 function dayHeading(date: string): string {
   const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+  const label = new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+  return capitalizeFirst(label)
 }
 
 function timeLabel(iso: string): string {
@@ -55,7 +64,7 @@ export default function WeekStrip({
         >
           ‹
         </button>
-        <h2 className="text-sm font-semibold capitalize">{weekRangeLabel(weekStart)}</h2>
+        <h2 className="text-sm font-semibold">{weekRangeLabel(weekStart)}</h2>
         <button
           type="button"
           onClick={() => onWeekChange(nextWeek)}
@@ -91,7 +100,7 @@ export default function WeekStrip({
 
       {selectedDate && (
         <section className="rounded-xl bg-gray-100 p-3 text-gray-900">
-          <h3 className="text-sm font-semibold capitalize">{dayHeading(selectedDate)}</h3>
+          <h3 className="text-sm font-semibold">{dayHeading(selectedDate)}</h3>
           {dayPosts.length === 0 && <p className="mt-1 text-sm text-gray-500">No hubo anuncios ese día.</p>}
           <ul className="mt-1 flex flex-col gap-2">
             {dayPosts.map((p) => (
