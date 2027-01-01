@@ -6,6 +6,7 @@ import {
   MAX_MONTH,
   MIN_MONTH,
   OWNER_COLOR,
+  defaultMonth,
   monthGridDays,
   ownerColorsForDate,
   shiftMonth,
@@ -80,7 +81,7 @@ export default function CalendarGrid({
 
   return (
     <div>
-      <div className="flex items-center justify-between px-3 py-2">
+      <div className="flex items-center gap-1 px-3 py-1.5">
         <button
           type="button"
           onClick={() => onMonthChange(shiftMonth(viewedMonth, -1))}
@@ -90,7 +91,7 @@ export default function CalendarGrid({
         >
           ‹
         </button>
-        <h2 className="text-sm font-semibold">{monthLabel}</h2>
+        <h2 className="flex-1 text-center text-sm font-semibold">{monthLabel}</h2>
         <button
           type="button"
           onClick={() => onMonthChange(shiftMonth(viewedMonth, 1))}
@@ -99,6 +100,13 @@ export default function CalendarGrid({
           className="px-2 text-lg disabled:opacity-30"
         >
           ›
+        </button>
+        <button
+          type="button"
+          onClick={() => onMonthChange(defaultMonth())}
+          className="ml-1 rounded-full border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 dark:border-gray-700 dark:text-gray-300"
+        >
+          Hoy
         </button>
       </div>
 
@@ -122,7 +130,7 @@ export default function CalendarGrid({
               type="button"
               disabled={!cell.inMonth}
               onClick={() => onSelectDate(cell.date)}
-              className={`relative aspect-square overflow-hidden rounded-lg text-xs ${
+              className={`relative h-12 overflow-hidden rounded-lg text-xs ${
                 !cell.inMonth ? 'text-gray-300 dark:text-gray-700' : 'text-gray-900 dark:text-gray-100'
               } ${isToday ? 'ring-2 ring-blue-500' : ''} ${
                 isSelected ? 'bg-blue-100 !text-gray-900' : 'bg-gray-100 dark:bg-gray-800'
