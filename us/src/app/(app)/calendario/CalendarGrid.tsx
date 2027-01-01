@@ -99,7 +99,7 @@ export default function CalendarGrid({
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 px-3 text-center text-xs text-gray-500">
+      <div className="grid grid-cols-7 gap-1 px-3 text-center text-xs text-gray-500 dark:text-gray-400">
         {WEEKDAY_LABELS.map((d) => (
           <div key={d}>{d}</div>
         ))}
@@ -120,8 +120,8 @@ export default function CalendarGrid({
               disabled={!cell.inMonth}
               onClick={() => onSelectDate(cell.date)}
               className={`relative aspect-square overflow-hidden rounded-lg text-xs ${
-                !cell.inMonth ? 'text-gray-300' : 'text-gray-900'
-              } ${isToday ? 'ring-2 ring-blue-500' : ''} ${isSelected ? 'bg-blue-100' : ''}`}
+                !cell.inMonth ? 'text-gray-300 dark:text-gray-700' : 'text-gray-900 dark:text-gray-100'
+              } ${isToday ? 'ring-2 ring-blue-500' : ''} ${isSelected ? 'bg-blue-100 !text-gray-900' : ''}`}
             >
               {thumbUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- signed Supabase Storage URL, expires, not worth next/image's remote-pattern config

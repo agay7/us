@@ -207,7 +207,7 @@ export default function DayPanel({
   }
 
   return (
-    <section className="rounded-xl bg-white p-3 shadow">
+    <section className="rounded-xl bg-white p-3 text-gray-900 shadow">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold capitalize">{heading}</h2>
         <button type="button" onClick={onClose} aria-label="Cerrar" className="text-sm text-gray-500">
@@ -237,7 +237,7 @@ export default function DayPanel({
             <li
               key={p.id}
               style={{ borderLeftColor: OWNER_COLOR[p.owner] }}
-              className="flex items-center justify-between gap-2 rounded-lg border-l-4 bg-gray-100 p-2 text-sm"
+              className="flex items-center justify-between gap-2 rounded-lg border-l-4 bg-gray-100 p-2 text-sm text-gray-900"
             >
               <span>
                 {formatTime(p.time) && <b className="mr-1">{formatTime(p.time)}</b>}
