@@ -1,0 +1,72 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import PostForm from './PostForm'
+
+describe('PostForm', () => {
+  it('shows rating and body, not cover/pages, for a non-libros review category', () => {
+    render(
+      <PostForm kind="review" initialCategory="cervezas" busy={false} error={null} onSubmit={() => {}} onCancel={() => {}} />
+    )
+    expect(screen.getByRole('radiogroup', { name: 'Nota' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Qué te ha parecido')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Portada (opcional)')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Páginas totales')).not.toBeInTheDocument()
+  })
+
+  it('shows cover and total pages, not rating/body, for the libros category', () => {
+    render(
+      <PostForm kind="review" initialCategory="libros" busy={false} error={null} onSubmit={() => {}} onCancel={() => {}} />
+    )
+    expect(screen.queryByRole('radiogroup', { name: 'Nota' })).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Qué te ha parecido')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Portada (opcional)')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Páginas totales')).toBeInTheDocument()
+  })
+
+  it('switches fields when the category changes from libros to another category', async () => {
+    const user = userEvent.setup()
+    render(
+      <PostForm kind="review" initialCategory="libros" busy={false} error={null} onSubmit={() => {}} onCancel={() => {}} />
+    )
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'restaurantes')
+    expect(screen.getByRole('radiogroup', { name: 'Nota' })).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Páginas totales')).not.toBeInTheDocument()
+  })
+
+  it('disables submit until title and total pages are set for libros (cover stays optional)', async () => {
+    const user = userEvent.setup()
+    render(
+      <PostForm kind="review" initialCategory="libros" busy={false} error={null} onSubmit={() => {}} onCancel={() => {}} />
+    )
+    const submit = screen.getByRole('button', { name: 'Publicar' })
+    expect(submit).toBeDisabled()
+
+    await user.type(screen.getByPlaceholderText('Título del libro'), 'Proyecto Hail Mary')
+    expect(submit).toBeDisabled() // still missing total pages
+
+    await user.type(screen.getByPlaceholderText('Páginas totales'), '400')
+    expect(submit).not.toBeDisabled() // cover was never provided, and that's fine
+  })
+
+  it('submits libros values with body/rating null and the typed total pages', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(
+      <PostForm kind="review" initialCategory="libros" busy={false} error={null} onSubmit={onSubmit} onCancel={() => {}} />
+    )
+    await user.type(screen.getByPlaceholderText('Título del libro'), 'Proyecto Hail Mary')
+    await user.type(screen.getByPlaceholderText('Páginas totales'), '400')
+    await user.click(screen.getByRole('button', { name: 'Publicar' }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: 'review',
+      title: 'Proyecto Hail Mary',
+      body: null,
+      category: 'libros',
+      rating: null,
+      coverFile: null,
+      totalPages: 400,
+    })
+  })
+})

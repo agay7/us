@@ -1,14 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CATEGORY_LABEL, type PostCategory, type PostKind } from '@/lib/tablon/posts'
 
 export type PostFormValues = {
   kind: PostKind
   title: string | null
-  body: string
+  body: string | null
   category: PostCategory | null
   rating: number | null
+  coverFile: File | null
+  totalPages: number | null
 }
 
 const TITLE: Record<PostKind, string> = {
@@ -35,9 +37,21 @@ export default function PostForm({
   const [category, setCategory] = useState<PostCategory>(initialCategory)
   const [rating, setRating] = useState<number | null>(null)
   const [body, setBody] = useState('')
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [totalPages, setTotalPages] = useState<number | null>(null)
+
+  const coverPreviewUrl = useMemo(() => (coverFile ? URL.createObjectURL(coverFile) : null), [coverFile])
+  useEffect(() => {
+    return () => {
+      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl)
+    }
+  }, [coverPreviewUrl])
 
   const isReview = kind === 'review'
-  const valid = body.trim().length > 0 && (!isReview || (title.trim().length > 0 && rating !== null))
+  const isLibros = isReview && category === 'libros'
+  const valid = isLibros
+    ? title.trim().length > 0 && totalPages !== null && totalPages > 0
+    : body.trim().length > 0 && (!isReview || (title.trim().length > 0 && rating !== null))
 
   return (
     <form
@@ -47,9 +61,11 @@ export default function PostForm({
         onSubmit({
           kind,
           title: isReview ? title.trim() : null,
-          body: body.trim(),
+          body: isLibros ? null : body.trim(),
           category: isReview ? category : null,
-          rating: isReview ? rating : null,
+          rating: isLibros ? null : isReview ? rating : null,
+          coverFile: isLibros ? coverFile : null,
+          totalPages: isLibros ? totalPages : null,
         })
       }}
       className="flex flex-col gap-2 rounded-xl bg-gray-100 p-3 text-gray-900"
@@ -59,14 +75,14 @@ export default function PostForm({
       {isReview && (
         <>
           <label htmlFor="post-title" className="sr-only">
-            Qué reseñas
+            {isLibros ? 'Título del libro' : 'Qué reseñas'}
           </label>
           <input
             id="post-title"
             value={title}
             maxLength={80}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Qué reseñas"
+            placeholder={isLibros ? 'Título del libro' : 'Qué reseñas'}
             className="rounded border bg-white px-2 py-1.5 text-sm"
           />
 
@@ -86,38 +102,74 @@ export default function PostForm({
             ))}
           </select>
 
-          <div role="radiogroup" aria-label="Nota" className="flex flex-wrap gap-1">
-            {Array.from({ length: 11 }, (_, n) => n).map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={rating === n}
-                aria-label={`${n} de 10`}
-                onClick={() => setRating(n)}
-                className={`h-7 w-7 rounded text-xs font-semibold ${
-                  rating === n ? 'bg-blue-600 text-white' : 'border bg-white text-gray-700'
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          {isLibros ? (
+            <>
+              <label htmlFor="post-cover" className="text-xs font-medium text-gray-700">
+                Portada (opcional)
+              </label>
+              <input
+                id="post-cover"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+                className="text-xs"
+              />
+              {coverPreviewUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- local object URL preview, not a remote image
+                <img src={coverPreviewUrl} alt="" className="h-24 w-16 rounded object-cover" />
+              )}
+
+              <label htmlFor="post-total-pages" className="sr-only">
+                Páginas totales
+              </label>
+              <input
+                id="post-total-pages"
+                type="number"
+                min={1}
+                value={totalPages ?? ''}
+                onChange={(e) => setTotalPages(e.target.value === '' ? null : Number(e.target.value))}
+                placeholder="Páginas totales"
+                className="rounded border bg-white px-2 py-1.5 text-sm"
+              />
+            </>
+          ) : (
+            <div role="radiogroup" aria-label="Nota" className="flex flex-wrap gap-1">
+              {Array.from({ length: 11 }, (_, n) => n).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={rating === n}
+                  aria-label={`${n} de 10`}
+                  onClick={() => setRating(n)}
+                  className={`h-7 w-7 rounded text-xs font-semibold ${
+                    rating === n ? 'bg-blue-600 text-white' : 'border bg-white text-gray-700'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
 
-      <label htmlFor="post-body" className="sr-only">
-        Texto
-      </label>
-      <textarea
-        id="post-body"
-        value={body}
-        maxLength={500}
-        rows={3}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder={isReview ? 'Qué te ha parecido' : 'Escribe el anuncio'}
-        className="rounded border bg-white px-2 py-1.5 text-sm"
-      />
+      {!isLibros && (
+        <>
+          <label htmlFor="post-body" className="sr-only">
+            Texto
+          </label>
+          <textarea
+            id="post-body"
+            value={body}
+            maxLength={500}
+            rows={3}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder={isReview ? 'Qué te ha parecido' : 'Escribe el anuncio'}
+            className="rounded border bg-white px-2 py-1.5 text-sm"
+          />
+        </>
+      )}
 
       {error && <p className="text-xs text-red-600">{error}</p>}
 
