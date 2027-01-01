@@ -54,3 +54,50 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   if (days < 30) return `hace ${days} días`
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 }
+
+export type WeekDay = { date: string; label: string; isToday: boolean; hasAnnouncement: boolean }
+
+/** 'YYYY-MM-DD' in the local timezone (not UTC). */
+function localDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Monday (local) of the week containing `now`, as 'YYYY-MM-DD'. */
+export function weekStartLocal(now: number = Date.now()): string {
+  const today = new Date(now)
+  const offset = (today.getDay() + 6) % 7 // Monday=0 ... Sunday=6
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - offset)
+  return localDateKey(monday)
+}
+
+/** Shifts a 'YYYY-MM-DD' Monday by `delta` weeks (can cross month/year boundaries). */
+export function shiftWeek(weekStart: string, delta: number): string {
+  const [y, m, d] = weekStart.split('-').map(Number)
+  return localDateKey(new Date(y, m - 1, d + delta * 7))
+}
+
+/** The 7 days (Mon-Sun) of the week starting at `weekStart`, each flagged with today/activity. */
+export function weekDays(weekStart: string, posts: PostRow[], now: number = Date.now()): WeekDay[] {
+  const [y, m, d] = weekStart.split('-').map(Number)
+  const todayKey = localDateKey(new Date(now))
+  return Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(y, m - 1, d + i)
+    const dateKey = localDateKey(dt)
+    return {
+      date: dateKey,
+      label: String(dt.getDate()),
+      isToday: dateKey === todayKey,
+      hasAnnouncement: posts.some(
+        (p) => p.kind === 'announcement' && localDateKey(new Date(p.created_at)) === dateKey
+      ),
+    }
+  })
+}
+
+/** Announcements (pinned or not) created on the given local date, newest first. */
+export function announcementsOnDate(posts: PostRow[], date: string): PostRow[] {
+  return posts
+    .filter((p) => p.kind === 'announcement' && localDateKey(new Date(p.created_at)) === date)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+}

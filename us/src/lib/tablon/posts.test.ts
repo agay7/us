@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { isActiveAnnouncement, sortAnnouncements, timeAgo, type PostRow } from './posts'
+import {
+  isActiveAnnouncement,
+  sortAnnouncements,
+  timeAgo,
+  weekStartLocal,
+  shiftWeek,
+  weekDays,
+  announcementsOnDate,
+  type PostRow,
+} from './posts'
 
 const NOW = new Date('2026-12-23T12:00:00Z').getTime()
 const DAY = 24 * 60 * 60 * 1000
@@ -54,5 +63,56 @@ describe('timeAgo', () => {
     expect(timeAgo(new Date(NOW - 3 * 3600 * 1000).toISOString(), NOW)).toBe('hace 3 h')
     expect(timeAgo(new Date(NOW - 1 * DAY).toISOString(), NOW)).toBe('ayer')
     expect(timeAgo(new Date(NOW - 4 * DAY).toISOString(), NOW)).toBe('hace 4 días')
+  })
+})
+
+// March 9, 2020 is a Monday — constructed with the local Date constructor
+// (not an ISO 'Z' string) so the test is independent of the runner's timezone.
+const WEEK_NOW = new Date(2020, 2, 11, 12, 0, 0).getTime() // Wed March 11, 2020, noon local
+
+describe('weekStartLocal', () => {
+  it('returns the Monday of the current local week', () => {
+    expect(weekStartLocal(WEEK_NOW)).toBe('2020-03-09')
+  })
+})
+
+describe('shiftWeek', () => {
+  it('shifts a Monday forward and backward by whole weeks', () => {
+    expect(shiftWeek('2020-03-09', 1)).toBe('2020-03-16')
+    expect(shiftWeek('2020-03-09', -1)).toBe('2020-03-02')
+  })
+})
+
+describe('weekDays', () => {
+  it('returns the 7 days of the week with labels, today flag, and activity flag', () => {
+    const posts = [
+      post({ id: 'a', created_at: new Date(2020, 2, 10, 9, 0, 0).toISOString() }), // Tue March 10
+      post({ id: 'r', kind: 'review', created_at: new Date(2020, 2, 12, 9, 0, 0).toISOString() }), // review, ignored
+    ]
+    const days = weekDays('2020-03-09', posts, WEEK_NOW)
+    expect(days.map((d) => d.date)).toEqual([
+      '2020-03-09',
+      '2020-03-10',
+      '2020-03-11',
+      '2020-03-12',
+      '2020-03-13',
+      '2020-03-14',
+      '2020-03-15',
+    ])
+    expect(days.map((d) => d.label)).toEqual(['9', '10', '11', '12', '13', '14', '15'])
+    expect(days.find((d) => d.date === '2020-03-11')?.isToday).toBe(true)
+    expect(days.find((d) => d.date === '2020-03-09')?.isToday).toBe(false)
+    expect(days.find((d) => d.date === '2020-03-10')?.hasAnnouncement).toBe(true)
+    expect(days.find((d) => d.date === '2020-03-12')?.hasAnnouncement).toBe(false)
+  })
+})
+
+describe('announcementsOnDate', () => {
+  it('returns only that day\'s announcements, newest first, excluding reviews', () => {
+    const older = post({ id: 'a', created_at: new Date(2020, 2, 10, 9, 0, 0).toISOString() })
+    const newer = post({ id: 'b', created_at: new Date(2020, 2, 10, 18, 0, 0).toISOString() })
+    const otherDay = post({ id: 'c', created_at: new Date(2020, 2, 11, 9, 0, 0).toISOString() })
+    const review = post({ id: 'd', kind: 'review', created_at: new Date(2020, 2, 10, 10, 0, 0).toISOString() })
+    expect(announcementsOnDate([older, newer, otherDay, review], '2020-03-10').map((p) => p.id)).toEqual(['b', 'a'])
   })
 })
