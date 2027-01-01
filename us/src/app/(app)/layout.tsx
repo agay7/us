@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <SpaceProvider spaceId={spaceId}>
-      <div className="relative flex min-h-screen flex-col pb-16">
+      <div className="relative flex min-h-dvh flex-col pb-16">
         <div className="absolute right-3 top-3 z-10">
           <ProfileButton userId={user.id} userName={profile?.display_name ?? ''} />
         </div>
