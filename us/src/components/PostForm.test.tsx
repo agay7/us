@@ -69,4 +69,29 @@ describe('PostForm', () => {
       totalPages: 400,
     })
   })
+
+  it('shows the cover preview and includes the file in onSubmit once one is selected', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    const createObjectURL = vi.fn(() => 'blob:mock-preview-url')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL })
+
+    render(
+      <PostForm kind="review" initialCategory="libros" busy={false} error={null} onSubmit={onSubmit} onCancel={() => {}} />
+    )
+    const file = new File(['cover bytes'], 'cover.jpg', { type: 'image/jpeg' })
+    await user.upload(screen.getByLabelText('Portada (opcional)'), file)
+
+    expect(createObjectURL).toHaveBeenCalledWith(file)
+    const preview = await screen.findByAltText('Vista previa de la portada')
+    expect(preview).toHaveAttribute('src', 'blob:mock-preview-url')
+
+    await user.type(screen.getByPlaceholderText('Título del libro'), 'Proyecto Hail Mary')
+    await user.type(screen.getByPlaceholderText('Páginas totales'), '400')
+    await user.click(screen.getByRole('button', { name: 'Publicar' }))
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ coverFile: file, totalPages: 400 }))
+    vi.unstubAllGlobals()
+  })
 })

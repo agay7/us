@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CATEGORY_LABEL, type PostCategory, type PostKind } from '@/lib/tablon/posts'
 
 export type PostFormValues = {
@@ -40,12 +40,16 @@ export default function PostForm({
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [totalPages, setTotalPages] = useState<number | null>(null)
 
-  const coverPreviewUrl = useMemo(() => (coverFile ? URL.createObjectURL(coverFile) : null), [coverFile])
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
   useEffect(() => {
-    return () => {
-      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl)
+    if (!coverFile) {
+      setCoverPreviewUrl(null)
+      return
     }
-  }, [coverPreviewUrl])
+    const url = URL.createObjectURL(coverFile)
+    setCoverPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [coverFile])
 
   const isReview = kind === 'review'
   const isLibros = isReview && category === 'libros'
@@ -116,7 +120,7 @@ export default function PostForm({
               />
               {coverPreviewUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- local object URL preview, not a remote image
-                <img src={coverPreviewUrl} alt="" className="h-24 w-16 rounded object-cover" />
+                <img src={coverPreviewUrl} alt="Vista previa de la portada" className="h-24 w-16 rounded object-cover" />
               )}
 
               <label htmlFor="post-total-pages" className="sr-only">
