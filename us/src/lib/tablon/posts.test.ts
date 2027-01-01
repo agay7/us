@@ -7,6 +7,7 @@ import {
   shiftWeek,
   weekDays,
   announcementsOnDate,
+  bookProgressPercent,
   type PostRow,
 } from './posts'
 
@@ -25,6 +26,8 @@ function post(over: Partial<PostRow>): PostRow {
     created_by: 'u',
     created_at: new Date(NOW).toISOString(),
     profiles: null,
+    cover_path: null,
+    total_pages: null,
     ...over,
   }
 }
@@ -114,5 +117,27 @@ describe('announcementsOnDate', () => {
     const otherDay = post({ id: 'c', created_at: new Date(2020, 2, 11, 9, 0, 0).toISOString() })
     const review = post({ id: 'd', kind: 'review', created_at: new Date(2020, 2, 10, 10, 0, 0).toISOString() })
     expect(announcementsOnDate([older, newer, otherDay, review], '2020-03-10').map((p) => p.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('bookProgressPercent', () => {
+  it('is 0 at page 0', () => {
+    expect(bookProgressPercent(0, 400)).toBe(0)
+  })
+
+  it('rounds a partial fraction', () => {
+    expect(bookProgressPercent(50, 400)).toBe(13) // 12.5 -> rounds to 13
+  })
+
+  it('is 100 exactly at the total', () => {
+    expect(bookProgressPercent(400, 400)).toBe(100)
+  })
+
+  it('clamps above the total to 100', () => {
+    expect(bookProgressPercent(450, 400)).toBe(100)
+  })
+
+  it('is 0 when totalPages is 0 (avoids dividing by zero)', () => {
+    expect(bookProgressPercent(10, 0)).toBe(0)
   })
 })

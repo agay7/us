@@ -5,13 +5,15 @@ export type PostRow = {
   id: string
   kind: PostKind
   title: string | null
-  body: string
+  body: string | null
   category: PostCategory | null
   rating: number | null
   is_pinned: boolean
   created_by: string
   created_at: string
   profiles: { display_name: string | null } | null
+  cover_path: string | null
+  total_pages: number | null
 }
 
 export const CATEGORY_LABEL: Record<PostCategory, string> = {
@@ -100,4 +102,13 @@ export function announcementsOnDate(posts: PostRow[], date: string): PostRow[] {
   return posts
     .filter((p) => p.kind === 'announcement' && localDateKey(new Date(p.created_at)) === date)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+}
+
+export type BookProgressRow = { post_id: string; user_id: string; current_page: number }
+
+/** Reading progress as a clamped 0-100 integer percentage. */
+export function bookProgressPercent(currentPage: number, totalPages: number): number {
+  if (totalPages <= 0) return 0
+  const pct = Math.round((currentPage / totalPages) * 100)
+  return Math.min(100, Math.max(0, pct))
 }
