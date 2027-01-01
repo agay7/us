@@ -15,7 +15,7 @@ describe('BottomNav', () => {
 
   it('renders five sections, with Retos and Objetivos merged into one', () => {
     render(<BottomNav />)
-    ;['Inicio', 'Viajes', 'Tablón', 'Retos y objetivos', 'Calendario'].forEach((label) => {
+    ;['Inicio', 'Viajes', 'Reseñas', 'Retos y objetivos', 'Calendario'].forEach((label) => {
       expect(screen.getByRole('link', { name: new RegExp(label, 'i') })).toBeInTheDocument()
     })
     expect(screen.getAllByRole('link')).toHaveLength(5)

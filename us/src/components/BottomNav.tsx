@@ -8,7 +8,7 @@ type NavItem = { href: string; label: string; icon: string; match?: string[] }
 const ITEMS: NavItem[] = [
   { href: '/inicio', label: 'Inicio', icon: '🏠' },
   { href: '/calendario', label: 'Calendario', icon: '📅' },
-  { href: '/tablon', label: 'Tablón', icon: '📌' },
+  { href: '/tablon', label: 'Reseñas', icon: '⭐' },
   { href: '/retos', label: 'Retos y objetivos', icon: '🏆', match: ['/retos', '/objetivos'] },
   { href: '/viajes', label: 'Viajes', icon: '✈️' },
 ]
