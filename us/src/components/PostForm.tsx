@@ -13,38 +13,31 @@ export type PostFormValues = {
 
 const TITLE: Record<PostKind, string> = {
   announcement: 'Nuevo anuncio',
-  recommendation: 'Nueva recomendación',
   review: 'Nueva reseña',
 }
 
 export default function PostForm({
   kind,
-  initialTitle = '',
-  initialCategory = 'comida',
-  lockTitle = false,
+  initialCategory = 'cervezas',
   busy,
   error,
   onSubmit,
   onCancel,
 }: {
   kind: PostKind
-  initialTitle?: string
   initialCategory?: PostCategory
-  lockTitle?: boolean
   busy: boolean
   error: string | null
   onSubmit: (values: PostFormValues) => void
   onCancel: () => void
 }) {
-  const [title, setTitle] = useState(initialTitle)
+  const [title, setTitle] = useState('')
   const [category, setCategory] = useState<PostCategory>(initialCategory)
   const [rating, setRating] = useState<number | null>(null)
   const [body, setBody] = useState('')
 
-  const needsTitle = kind !== 'announcement'
   const isReview = kind === 'review'
-  const valid =
-    body.trim().length > 0 && (!needsTitle || title.trim().length > 0) && (!isReview || rating !== null)
+  const valid = body.trim().length > 0 && (!isReview || (title.trim().length > 0 && rating !== null))
 
   return (
     <form
@@ -53,9 +46,9 @@ export default function PostForm({
         if (!valid || busy) return
         onSubmit({
           kind,
-          title: needsTitle ? title.trim() : null,
+          title: isReview ? title.trim() : null,
           body: body.trim(),
-          category: needsTitle ? category : null,
+          category: isReview ? category : null,
           rating: isReview ? rating : null,
         })
       }}
@@ -63,20 +56,20 @@ export default function PostForm({
     >
       <h2 className="text-sm font-semibold">{TITLE[kind]}</h2>
 
-      {needsTitle && (
+      {isReview && (
         <>
           <label htmlFor="post-title" className="sr-only">
-            {isReview ? 'Qué reseñas' : 'Qué recomiendas'}
+            Qué reseñas
           </label>
           <input
             id="post-title"
             value={title}
             maxLength={80}
-            disabled={lockTitle}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={isReview ? 'Qué reseñas' : 'Qué recomiendas'}
-            className="rounded border bg-white px-2 py-1.5 text-sm disabled:bg-gray-200"
+            placeholder="Qué reseñas"
+            className="rounded border bg-white px-2 py-1.5 text-sm"
           />
+
           <label htmlFor="post-category" className="sr-only">
             Categoría
           </label>
@@ -92,25 +85,25 @@ export default function PostForm({
               </option>
             ))}
           </select>
-        </>
-      )}
 
-      {isReview && (
-        <div role="radiogroup" aria-label="Puntuación" className="flex gap-1">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={rating === n}
-              aria-label={`${n} de 5`}
-              onClick={() => setRating(n)}
-              className={`text-2xl leading-none ${rating !== null && n <= rating ? 'text-amber-500' : 'text-gray-400'}`}
-            >
-              {rating !== null && n <= rating ? '★' : '☆'}
-            </button>
-          ))}
-        </div>
+          <div role="radiogroup" aria-label="Nota" className="flex flex-wrap gap-1">
+            {Array.from({ length: 11 }, (_, n) => n).map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n} de 10`}
+                onClick={() => setRating(n)}
+                className={`h-7 w-7 rounded text-xs font-semibold ${
+                  rating === n ? 'bg-blue-600 text-white' : 'border bg-white text-gray-700'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       <label htmlFor="post-body" className="sr-only">
@@ -122,7 +115,7 @@ export default function PostForm({
         maxLength={500}
         rows={3}
         onChange={(e) => setBody(e.target.value)}
-        placeholder={isReview ? 'Qué te ha parecido' : kind === 'recommendation' ? 'Por qué lo recomiendas' : 'Escribe el anuncio'}
+        placeholder={isReview ? 'Qué te ha parecido' : 'Escribe el anuncio'}
         className="rounded border bg-white px-2 py-1.5 text-sm"
       />
 
