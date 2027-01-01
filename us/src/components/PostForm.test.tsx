@@ -49,6 +49,22 @@ describe('PostForm', () => {
     expect(submit).not.toBeDisabled() // cover was never provided, and that's fine
   })
 
+  it('keeps submit disabled for a non-integer total pages value, enabled for an integer one', async () => {
+    const user = userEvent.setup()
+    render(
+      <PostForm kind="review" initialCategory="libros" busy={false} error={null} onSubmit={() => {}} onCancel={() => {}} />
+    )
+    const submit = screen.getByRole('button', { name: 'Publicar' })
+    await user.type(screen.getByPlaceholderText('Título del libro'), 'Proyecto Hail Mary')
+
+    await user.type(screen.getByPlaceholderText('Páginas totales'), '250.5')
+    expect(submit).toBeDisabled()
+
+    await user.clear(screen.getByPlaceholderText('Páginas totales'))
+    await user.type(screen.getByPlaceholderText('Páginas totales'), '250')
+    expect(submit).not.toBeDisabled()
+  })
+
   it('submits libros values with body/rating null and the typed total pages', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()

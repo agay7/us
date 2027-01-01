@@ -79,6 +79,18 @@ describe('BookCard', () => {
     expect(onSaveProgress).toHaveBeenCalledWith(0) // clamped to 0
   })
 
+  it('saves the original page, not 0, when the input is cleared entirely', async () => {
+    const user = userEvent.setup()
+    const onSaveProgress = vi.fn()
+    render(
+      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} />
+    )
+    const input = screen.getByLabelText('Página actual')
+    await user.clear(input)
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSaveProgress).toHaveBeenCalledWith(100) // falls back to the current page, not 0
+  })
+
   it('disables the input and button, and shows "Guardando...", while saving', () => {
     render(
       <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={true} saveError={null} />

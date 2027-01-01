@@ -54,7 +54,8 @@ function ProgressRow({
             disabled={saving}
             onClick={() => {
               const n = Number(inputValue)
-              const clamped = Number.isFinite(n) ? Math.min(totalPages, Math.max(0, Math.round(n))) : page
+              const clamped =
+                inputValue.trim() !== '' && Number.isFinite(n) ? Math.min(totalPages, Math.max(0, Math.round(n))) : page
               onSave?.(clamped)
             }}
             className="rounded border px-2 py-1 text-xs disabled:opacity-50"

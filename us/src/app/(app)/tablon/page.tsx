@@ -131,11 +131,15 @@ export default function TablonPage() {
 
   async function handleDelete(postId: string) {
     if (!window.confirm('¿Eliminar esta reseña? No se puede deshacer.')) return
+    const post = posts.find((p) => p.id === postId)
     const supabase = createClient()
     const { error } = await supabase.rpc('delete_post', { p_post_id: postId })
     if (error) {
       alert('No se ha podido eliminar.')
       return
+    }
+    if (post?.category === 'libros' && post.cover_path) {
+      await supabase.storage.from('book-covers').remove([post.cover_path])
     }
     load()
   }

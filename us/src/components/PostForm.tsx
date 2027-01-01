@@ -54,7 +54,7 @@ export default function PostForm({
   const isReview = kind === 'review'
   const isLibros = isReview && category === 'libros'
   const valid = isLibros
-    ? title.trim().length > 0 && totalPages !== null && totalPages > 0
+    ? title.trim().length > 0 && totalPages !== null && Number.isInteger(totalPages) && totalPages > 0
     : body.trim().length > 0 && (!isReview || (title.trim().length > 0 && rating !== null))
 
   return (
