@@ -22,8 +22,8 @@ export default function TablonPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [savingPostId, setSavingPostId] = useState<string | null>(null)
-  const [progressError, setProgressError] = useState<string | null>(null)
+  const [savingPostIds, setSavingPostIds] = useState<Set<string>>(new Set())
+  const [progressErrors, setProgressErrors] = useState<Record<string, string | null>>({})
   const requestIdRef = useRef(0)
 
   const { partnerId, partnerName } = usePartnerInfo(spaceId, currentUserId)
@@ -142,8 +142,8 @@ export default function TablonPage() {
 
   async function handleSaveProgress(postId: string, page: number) {
     if (!currentUserId) return
-    setSavingPostId(postId)
-    setProgressError(null)
+    setSavingPostIds((prev) => new Set(prev).add(postId))
+    setProgressErrors((prev) => ({ ...prev, [postId]: null }))
     const supabase = createClient()
     const { error } = await supabase.from('book_progress').upsert(
       {
@@ -155,9 +155,13 @@ export default function TablonPage() {
       },
       { onConflict: 'post_id,user_id' }
     )
-    setSavingPostId(null)
+    setSavingPostIds((prev) => {
+      const next = new Set(prev)
+      next.delete(postId)
+      return next
+    })
     if (error) {
-      setProgressError('No se ha podido guardar el progreso.')
+      setProgressErrors((prev) => ({ ...prev, [postId]: 'No se ha podido guardar el progreso.' }))
       return
     }
     load()
@@ -219,8 +223,8 @@ export default function TablonPage() {
                 partnerName={partnerName ?? 'Tu pareja'}
                 partnerPage={pageFor(r.id, partnerId)}
                 onSaveProgress={(page) => handleSaveProgress(r.id, page)}
-                saving={savingPostId === r.id}
-                saveError={savingPostId === null ? progressError : null}
+                saving={savingPostIds.has(r.id)}
+                saveError={progressErrors[r.id] ?? null}
               />
             ) : (
               <>
