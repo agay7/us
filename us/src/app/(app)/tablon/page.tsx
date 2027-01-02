@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSpaceId } from '@/lib/space-context'
 import { usePartnerInfo } from '@/lib/usePartnerName'
 import { createClient } from '@/lib/supabase/client'
-import { CATEGORY_LABEL, timeAgo, type BookProgressRow, type PostCategory, type PostRow } from '@/lib/tablon/posts'
+import { CATEGORY_LABEL, timeAgo, reviewMetaLine, type BookProgressRow, type PostCategory, type PostRow } from '@/lib/tablon/posts'
 import PostForm, { type PostFormValues } from '@/components/PostForm'
 import BookCard from './BookCard'
+import ReviewPhoto from './ReviewPhoto'
 
 const CATEGORIES: PostCategory[] = ['cervezas', 'restaurantes', 'libros', 'peliculas']
 
@@ -16,7 +17,7 @@ export default function TablonPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [posts, setPosts] = useState<PostRow[]>([])
   const [bookProgress, setBookProgress] = useState<BookProgressRow[]>([])
-  const [coverUrls, setCoverUrls] = useState<Record<string, string>>({})
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
@@ -24,6 +25,8 @@ export default function TablonPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [savingPostIds, setSavingPostIds] = useState<Set<string>>(new Set())
   const [progressErrors, setProgressErrors] = useState<Record<string, string | null>>({})
+  const [uploadingPhotoIds, setUploadingPhotoIds] = useState<Set<string>>(new Set())
+  const [photoErrors, setPhotoErrors] = useState<Record<string, string | null>>({})
   const requestIdRef = useRef(0)
 
   const { partnerId, partnerName } = usePartnerInfo(spaceId, currentUserId)
@@ -37,7 +40,7 @@ export default function TablonPage() {
       supabase
         .from('posts')
         .select(
-          'id, kind, title, body, category, rating, is_pinned, created_by, created_at, cover_path, total_pages, profiles(display_name)'
+          'id, kind, title, body, category, rating, is_pinned, created_by, created_at, photo_path, total_pages, place, event_date, price, favorite_character, profiles(display_name)'
         )
         .eq('space_id', spaceId)
         .eq('kind', 'review')
@@ -58,29 +61,31 @@ export default function TablonPage() {
     load()
   }, [load])
 
-  // Batch-resolve signed URLs for every libros cover in one call, same
-  // pattern as CalendarGrid.tsx's day-photo thumbnails.
+  // Batch-resolve signed URLs for every post's photo in one call, same
+  // pattern as CalendarGrid.tsx's day-photo thumbnails. Every category can
+  // have a photo now, not just libros.
   useEffect(() => {
-    const paths = posts.filter((p) => p.category === 'libros' && p.cover_path).map((p) => p.cover_path as string)
-    if (paths.length === 0) {
-      setCoverUrls({})
+    const withPhoto = posts.filter((p) => p.photo_path)
+    if (withPhoto.length === 0) {
+      setPhotoUrls({})
       return
     }
     let cancelled = false
     const supabase = createClient()
     supabase.storage
-      .from('book-covers')
-      .createSignedUrls(paths, 3600)
+      .from('post-photos')
+      .createSignedUrls(
+        withPhoto.map((p) => p.photo_path as string),
+        3600
+      )
       .then(({ data }) => {
         if (cancelled || !data) return
         const map: Record<string, string> = {}
-        posts
-          .filter((p) => p.category === 'libros' && p.cover_path)
-          .forEach((p, index) => {
-            const url = data[index]?.signedUrl
-            if (url) map[p.id] = url
-          })
-        setCoverUrls(map)
+        withPhoto.forEach((p, index) => {
+          const url = data[index]?.signedUrl
+          if (url) map[p.id] = url
+        })
+        setPhotoUrls(map)
       })
     return () => {
       cancelled = true
@@ -92,20 +97,20 @@ export default function TablonPage() {
     setFormError(null)
     const supabase = createClient()
 
-    const isLibros = values.category === 'libros'
-    const id = isLibros ? crypto.randomUUID() : undefined
-    let coverPath: string | null = null
+    const isReview = values.kind === 'review'
+    const id = isReview ? crypto.randomUUID() : undefined
+    let photoPath: string | null = null
 
-    if (isLibros && values.coverFile && id) {
+    if (isReview && values.coverFile && id) {
       const { error: uploadError } = await supabase.storage
-        .from('book-covers')
+        .from('post-photos')
         .upload(`${spaceId}/${id}`, values.coverFile)
       if (uploadError) {
         setBusy(false)
-        setFormError('No se ha podido subir la portada. Inténtalo de nuevo.')
+        setFormError('No se ha podido subir la foto. Inténtalo de nuevo.')
         return
       }
-      coverPath = `${spaceId}/${id}`
+      photoPath = `${spaceId}/${id}`
     }
 
     const { error } = await supabase.rpc('create_post', {
@@ -115,9 +120,13 @@ export default function TablonPage() {
       p_body: values.body,
       p_category: values.category,
       p_rating: values.rating,
-      p_cover_path: coverPath,
+      p_photo_path: photoPath,
       p_total_pages: values.totalPages,
       p_id: id ?? null,
+      p_place: values.place,
+      p_event_date: values.eventDate,
+      p_price: values.price,
+      p_favorite_character: values.favoriteCharacter,
     })
     setBusy(false)
     if (error) {
@@ -138,8 +147,8 @@ export default function TablonPage() {
       alert('No se ha podido eliminar.')
       return
     }
-    if (post?.category === 'libros' && post.cover_path) {
-      await supabase.storage.from('book-covers').remove([post.cover_path])
+    if (post?.photo_path) {
+      await supabase.storage.from('post-photos').remove([post.photo_path])
     }
     load()
   }
@@ -166,6 +175,36 @@ export default function TablonPage() {
     })
     if (error) {
       setProgressErrors((prev) => ({ ...prev, [postId]: 'No se ha podido guardar el progreso.' }))
+      return
+    }
+    load()
+  }
+
+  async function handlePhotoUpload(postId: string, file: File) {
+    setUploadingPhotoIds((prev) => new Set(prev).add(postId))
+    setPhotoErrors((prev) => ({ ...prev, [postId]: null }))
+    const supabase = createClient()
+    const path = `${spaceId}/${postId}`
+
+    const { error: uploadError } = await supabase.storage.from('post-photos').upload(path, file, { upsert: true })
+    if (uploadError) {
+      setUploadingPhotoIds((prev) => {
+        const next = new Set(prev)
+        next.delete(postId)
+        return next
+      })
+      setPhotoErrors((prev) => ({ ...prev, [postId]: 'No se ha podido subir la foto.' }))
+      return
+    }
+
+    const { error: rpcError } = await supabase.rpc('update_post_photo', { p_post_id: postId, p_photo_path: path })
+    setUploadingPhotoIds((prev) => {
+      const next = new Set(prev)
+      next.delete(postId)
+      return next
+    })
+    if (rpcError) {
+      setPhotoErrors((prev) => ({ ...prev, [postId]: 'No se ha podido guardar la foto.' }))
       return
     }
     load()
@@ -222,25 +261,40 @@ export default function TablonPage() {
             {r.category === 'libros' ? (
               <BookCard
                 post={r}
-                coverUrl={coverUrls[r.id] ?? null}
+                photoUrl={photoUrls[r.id] ?? null}
                 currentUserPage={pageFor(r.id, currentUserId)}
                 partnerName={partnerName ?? 'Tu pareja'}
                 partnerPage={pageFor(r.id, partnerId)}
                 onSaveProgress={(page) => handleSaveProgress(r.id, page)}
                 saving={savingPostIds.has(r.id)}
                 saveError={progressErrors[r.id] ?? null}
+                onPhotoUpload={(file) => handlePhotoUpload(r.id, file)}
+                photoUploading={uploadingPhotoIds.has(r.id)}
+                photoError={photoErrors[r.id] ?? null}
               />
             ) : (
-              <>
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-sm font-semibold">{r.title}</h2>
-                  <span className="shrink-0 text-sm font-semibold text-blue-700">{r.rating}/10</span>
+              <div className="flex gap-3">
+                <ReviewPhoto
+                  postId={r.id}
+                  photoUrl={photoUrls[r.id] ?? null}
+                  onUpload={(file) => handlePhotoUpload(r.id, file)}
+                  uploading={uploadingPhotoIds.has(r.id)}
+                  error={photoErrors[r.id] ?? null}
+                />
+                <div className="flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="text-sm font-semibold">{r.title}</h2>
+                    <span className="shrink-0 text-sm font-semibold text-blue-700">{r.rating}/10</span>
+                  </div>
+                  <p className="text-xs text-gray-600">
+                    {authorOf(r)} · {timeAgo(r.created_at)}
+                  </p>
+                  <p className="mt-1 text-sm">{r.body}</p>
+                  {reviewMetaLine(r).length > 0 && (
+                    <p className="mt-1 text-xs text-gray-500">{reviewMetaLine(r).join(' · ')}</p>
+                  )}
                 </div>
-                <p className="text-xs text-gray-600">
-                  {authorOf(r)} · {timeAgo(r.created_at)}
-                </p>
-                <p className="mt-1 text-sm">{r.body}</p>
-              </>
+              </div>
             )}
             <div className="mt-1 text-right">
               {(r.category === 'libros' || r.created_by === currentUserId) && (
