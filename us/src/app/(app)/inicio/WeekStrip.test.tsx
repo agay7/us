@@ -16,8 +16,12 @@ function post(over: Partial<PostRow>): PostRow {
     created_by: 'u',
     created_at: new Date(2020, 2, 10, 12, 0, 0).toISOString(),
     profiles: null,
-    cover_path: null,
+    photo_path: null,
     total_pages: null,
+    place: null,
+    event_date: null,
+    price: null,
+    favorite_character: null,
     ...over,
   }
 }

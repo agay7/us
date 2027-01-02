@@ -12,8 +12,12 @@ export type PostRow = {
   created_by: string
   created_at: string
   profiles: { display_name: string | null } | null
-  cover_path: string | null
+  photo_path: string | null
   total_pages: number | null
+  place: string | null
+  event_date: string | null
+  price: number | null
+  favorite_character: string | null
 }
 
 export const CATEGORY_LABEL: Record<PostCategory, string> = {
@@ -111,4 +115,30 @@ export function bookProgressPercent(currentPage: number, totalPages: number): nu
   if (totalPages <= 0) return 0
   const pct = Math.round((currentPage / totalPages) * 100)
   return Math.min(100, Math.max(0, pct))
+}
+
+/** A euro amount formatted as "25,00 €" (es-ES locale). */
+export function formatPrice(price: number): string {
+  return price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
+}
+
+/**
+ * Short es-ES date, e.g. "12 mar", from a plain 'YYYY-MM-DD' date string.
+ * Parses the Y/M/D parts directly instead of `new Date(dateStr)`, which
+ * treats a bare date string as UTC midnight and can read a day early in
+ * any timezone behind UTC.
+ */
+export function formatEventDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}
+
+/** Ordered, non-empty meta fragments for a review card's summary line. */
+export function reviewMetaLine(post: PostRow): string[] {
+  const parts: string[] = []
+  if (post.place) parts.push(post.place)
+  if (post.event_date) parts.push(formatEventDate(post.event_date))
+  if (post.price !== null) parts.push(formatPrice(post.price))
+  if (post.favorite_character) parts.push(post.favorite_character)
+  return parts
 }

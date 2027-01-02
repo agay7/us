@@ -8,6 +8,9 @@ import {
   weekDays,
   announcementsOnDate,
   bookProgressPercent,
+  formatPrice,
+  formatEventDate,
+  reviewMetaLine,
   type PostRow,
 } from './posts'
 
@@ -26,8 +29,12 @@ function post(over: Partial<PostRow>): PostRow {
     created_by: 'u',
     created_at: new Date(NOW).toISOString(),
     profiles: null,
-    cover_path: null,
+    photo_path: null,
     total_pages: null,
+    place: null,
+    event_date: null,
+    price: null,
+    favorite_character: null,
     ...over,
   }
 }
@@ -139,5 +146,47 @@ describe('bookProgressPercent', () => {
 
   it('is 0 when totalPages is 0 (avoids dividing by zero)', () => {
     expect(bookProgressPercent(10, 0)).toBe(0)
+  })
+})
+
+describe('formatPrice', () => {
+  it('formats a euro amount with two decimals and the € sign', () => {
+    // es-ES uses a non-breaking space (U+00A0) before the euro sign.
+    expect(formatPrice(25)).toBe('25,00 €')
+    expect(formatPrice(9.5)).toBe('9,50 €')
+  })
+})
+
+describe('formatEventDate', () => {
+  it('formats a plain YYYY-MM-DD date as day + short month, in local time', () => {
+    expect(formatEventDate('2027-03-12')).toBe('12 mar')
+  })
+
+  it('does not shift the day backward near a timezone boundary', () => {
+    // A naive `new Date('2027-01-01')` is parsed as UTC midnight, which is
+    // still 2026-12-31 in any timezone behind UTC. formatEventDate must
+    // parse the Y/M/D parts directly instead, so this always reads "1 ene".
+    expect(formatEventDate('2027-01-01')).toBe('1 ene')
+  })
+})
+
+describe('reviewMetaLine', () => {
+  it('includes place, formatted date, formatted price, and favorite character when all are present', () => {
+    const p = post({
+      place: 'Bar Pepe',
+      event_date: '2027-03-12',
+      price: 25,
+      favorite_character: 'Ripley',
+    })
+    expect(reviewMetaLine(p)).toEqual(['Bar Pepe', '12 mar', '25,00 €', 'Ripley'])
+  })
+
+  it('omits fields that are null, in the same relative order', () => {
+    const p = post({ place: 'Bar Pepe', event_date: null, price: null, favorite_character: null })
+    expect(reviewMetaLine(p)).toEqual(['Bar Pepe'])
+  })
+
+  it('returns an empty array when nothing is set', () => {
+    expect(reviewMetaLine(post({}))).toEqual([])
   })
 })
