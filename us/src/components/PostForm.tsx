@@ -11,6 +11,10 @@ export type PostFormValues = {
   rating: number | null
   coverFile: File | null
   totalPages: number | null
+  place: string | null
+  eventDate: string | null
+  price: number | null
+  favoriteCharacter: string | null
 }
 
 const TITLE: Record<PostKind, string> = {
@@ -39,6 +43,14 @@ export default function PostForm({
   const [body, setBody] = useState('')
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [totalPages, setTotalPages] = useState<number | null>(null)
+  const [place, setPlace] = useState('')
+  const [eventDate, setEventDate] = useState('')
+  const [price, setPrice] = useState<number | null>(null)
+  const [favoriteCharacter, setFavoriteCharacter] = useState('')
+
+  useEffect(() => {
+    setCategory(initialCategory)
+  }, [initialCategory])
 
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -53,6 +65,9 @@ export default function PostForm({
 
   const isReview = kind === 'review'
   const isLibros = isReview && category === 'libros'
+  const showPlaceAndDate = isReview && !isLibros
+  const showPrice = isReview && category === 'restaurantes'
+  const showFavoriteCharacter = isReview && category === 'peliculas'
   const valid = isLibros
     ? title.trim().length > 0 && totalPages !== null && Number.isInteger(totalPages) && totalPages > 0
     : body.trim().length > 0 && (!isReview || (title.trim().length > 0 && rating !== null))
@@ -68,8 +83,12 @@ export default function PostForm({
           body: isLibros ? null : body.trim(),
           category: isReview ? category : null,
           rating: isLibros ? null : isReview ? rating : null,
-          coverFile: isLibros ? coverFile : null,
+          coverFile: isReview ? coverFile : null,
           totalPages: isLibros ? totalPages : null,
+          place: showPlaceAndDate ? place.trim() || null : null,
+          eventDate: showPlaceAndDate ? eventDate || null : null,
+          price: showPrice ? price : null,
+          favoriteCharacter: showFavoriteCharacter ? favoriteCharacter.trim() || null : null,
         })
       }}
       className="flex flex-col gap-2 rounded-xl bg-gray-100 p-3 text-gray-900"
@@ -106,23 +125,23 @@ export default function PostForm({
             ))}
           </select>
 
+          <label htmlFor="post-cover" className="text-xs font-medium text-gray-700">
+            Foto (opcional)
+          </label>
+          <input
+            id="post-cover"
+            type="file"
+            accept="image/*"
+            onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+            className="text-xs"
+          />
+          {coverPreviewUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- local object URL preview, not a remote image
+            <img src={coverPreviewUrl} alt="Vista previa de la foto" className="h-24 w-16 rounded object-cover" />
+          )}
+
           {isLibros ? (
             <>
-              <label htmlFor="post-cover" className="text-xs font-medium text-gray-700">
-                Portada (opcional)
-              </label>
-              <input
-                id="post-cover"
-                type="file"
-                accept="image/*"
-                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
-                className="text-xs"
-              />
-              {coverPreviewUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- local object URL preview, not a remote image
-                <img src={coverPreviewUrl} alt="Vista previa de la portada" className="h-24 w-16 rounded object-cover" />
-              )}
-
               <label htmlFor="post-total-pages" className="sr-only">
                 Páginas totales
               </label>
@@ -154,6 +173,67 @@ export default function PostForm({
                 </button>
               ))}
             </div>
+          )}
+
+          {showPlaceAndDate && (
+            <>
+              <label htmlFor="post-place" className="sr-only">
+                Lugar
+              </label>
+              <input
+                id="post-place"
+                value={place}
+                maxLength={80}
+                onChange={(e) => setPlace(e.target.value)}
+                placeholder={category === 'peliculas' ? 'Dónde lo visteis (opcional)' : 'Lugar (opcional)'}
+                className="rounded border bg-white px-2 py-1.5 text-sm"
+              />
+
+              <label htmlFor="post-event-date" className="text-xs font-medium text-gray-700">
+                Fecha (opcional)
+              </label>
+              <input
+                id="post-event-date"
+                type="date"
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                className="rounded border bg-white px-2 py-1.5 text-sm"
+              />
+            </>
+          )}
+
+          {showPrice && (
+            <>
+              <label htmlFor="post-price" className="sr-only">
+                Precio
+              </label>
+              <input
+                id="post-price"
+                type="number"
+                min={0}
+                step="0.01"
+                value={price ?? ''}
+                onChange={(e) => setPrice(e.target.value === '' ? null : Number(e.target.value))}
+                placeholder="Precio en € (opcional)"
+                className="rounded border bg-white px-2 py-1.5 text-sm"
+              />
+            </>
+          )}
+
+          {showFavoriteCharacter && (
+            <>
+              <label htmlFor="post-favorite-character" className="sr-only">
+                Personaje favorito
+              </label>
+              <input
+                id="post-favorite-character"
+                value={favoriteCharacter}
+                maxLength={80}
+                onChange={(e) => setFavoriteCharacter(e.target.value)}
+                placeholder="Personaje favorito (opcional)"
+                className="rounded border bg-white px-2 py-1.5 text-sm"
+              />
+            </>
           )}
         </>
       )}
