@@ -27,23 +27,34 @@ function book(over: Partial<PostRow> = {}): PostRow {
 }
 
 describe('BookCard', () => {
-  it('shows a placeholder icon when there is no cover', () => {
+  it('shows a placeholder icon when there is no photo', () => {
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
-    expect(screen.getByRole('img', { name: 'Sin portada' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Sin foto' })).toBeInTheDocument()
   })
 
-  it('shows the cover image when a URL is provided', () => {
+  it('shows the photo when a URL is provided', () => {
     render(
-      <BookCard post={book()} coverUrl="https://example.com/cover.jpg" currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl="https://example.com/cover.jpg" currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
-    expect(screen.getByRole('img')).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    expect(screen.getByRole('img', { name: 'Foto de la reseña' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
+  })
+
+  it('wires the photo upload callback through to ReviewPhoto', async () => {
+    const user = userEvent.setup()
+    const onPhotoUpload = vi.fn()
+    render(
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} onPhotoUpload={onPhotoUpload} photoUploading={false} photoError={null} />
+    )
+    const file = new File(['bytes'], 'cover.jpg', { type: 'image/jpeg' })
+    await user.upload(screen.getByLabelText('Añadir foto'), file)
+    expect(onPhotoUpload).toHaveBeenCalledWith(file)
   })
 
   it('shows both readers\' progress, with only "Tú" editable', () => {
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     expect(screen.getByText('100/400 · 25%')).toBeInTheDocument()
     expect(screen.getByText('50/400 · 13%')).toBeInTheDocument()
@@ -52,7 +63,7 @@ describe('BookCard', () => {
 
   it('shows "Terminado" once a reader reaches the total', () => {
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={400} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={400} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     expect(screen.getByText('✓ Terminado')).toBeInTheDocument()
   })
@@ -61,7 +72,7 @@ describe('BookCard', () => {
     const user = userEvent.setup()
     const onSaveProgress = vi.fn()
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     const input = screen.getByLabelText('Página actual')
     await user.clear(input)
@@ -74,7 +85,7 @@ describe('BookCard', () => {
     const user = userEvent.setup()
     const onSaveProgress = vi.fn()
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     const input = screen.getByLabelText('Página actual')
     await user.clear(input)
@@ -87,7 +98,7 @@ describe('BookCard', () => {
     const user = userEvent.setup()
     const onSaveProgress = vi.fn()
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={onSaveProgress} saving={false} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     const input = screen.getByLabelText('Página actual')
     await user.clear(input)
@@ -97,7 +108,7 @@ describe('BookCard', () => {
 
   it('disables the input and button, and shows "Guardando...", while saving', () => {
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={true} saveError={null} />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={true} saveError={null} onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     expect(screen.getByRole('button', { name: 'Guardando...' })).toBeDisabled()
     expect(screen.getByLabelText('Página actual')).toBeDisabled()
@@ -105,7 +116,7 @@ describe('BookCard', () => {
 
   it('shows the save error when present', () => {
     render(
-      <BookCard post={book()} coverUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError="No se ha podido guardar." />
+      <BookCard post={book()} photoUrl={null} currentUserPage={100} partnerName="Olaia" partnerPage={50} onSaveProgress={() => {}} saving={false} saveError="No se ha podido guardar." onPhotoUpload={() => {}} photoUploading={false} photoError={null} />
     )
     expect(screen.getByText('No se ha podido guardar.')).toBeInTheDocument()
   })

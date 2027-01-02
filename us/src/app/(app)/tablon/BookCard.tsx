@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { bookProgressPercent, type PostRow } from '@/lib/tablon/posts'
+import ReviewPhoto from './ReviewPhoto'
 
 function ProgressRow({
   label,
@@ -70,37 +71,34 @@ function ProgressRow({
 
 export default function BookCard({
   post,
-  coverUrl,
+  photoUrl,
   currentUserPage,
   partnerName,
   partnerPage,
   onSaveProgress,
   saving,
   saveError,
+  onPhotoUpload,
+  photoUploading,
+  photoError,
 }: {
   post: PostRow
-  coverUrl: string | null
+  photoUrl: string | null
   currentUserPage: number
   partnerName: string
   partnerPage: number
   onSaveProgress: (page: number) => void
   saving: boolean
   saveError: string | null
+  onPhotoUpload: (file: File) => void
+  photoUploading: boolean
+  photoError: string | null
 }) {
   const totalPages = post.total_pages ?? 0
 
   return (
     <div className="flex gap-3">
-      <div className="h-24 w-16 shrink-0 overflow-hidden rounded bg-gray-200">
-        {coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- signed Supabase Storage URL, expires, not worth next/image's remote-pattern config
-          <img src={coverUrl} alt="Portada" className="h-full w-full object-cover" />
-        ) : (
-          <div role="img" aria-label="Sin portada" className="flex h-full w-full items-center justify-center text-2xl">
-            📖
-          </div>
-        )}
-      </div>
+      <ReviewPhoto postId={post.id} photoUrl={photoUrl} onUpload={onPhotoUpload} uploading={photoUploading} error={photoError} />
       <div className="flex-1">
         <h2 className="text-sm font-semibold">{post.title}</h2>
 
