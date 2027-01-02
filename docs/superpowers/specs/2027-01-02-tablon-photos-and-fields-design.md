@@ -156,6 +156,11 @@ today). Post-creation photo edits upload with `{ upsert: true }` (the path
 
 ### `PostForm.tsx`
 
+The cover/photo file picker (file input + preview) generalizes from
+libros-only to every review category: shown right below the title field
+regardless of category, optional everywhere. `coverFile`/`totalPages` stay
+libros-specific in the form state; the photo picker itself is shared.
+
 Per-category optional fields, rendered below the existing rating/body block
 for the three non-libros categories (libros' own block is unchanged):
 - `cervezas`: `place` (text, placeholder "Lugar (opcional)"), `event_date`
@@ -235,8 +240,10 @@ photo is a single action, unlike the multi-field creation form).
   array).
 - `PostForm.test.tsx`: per-category field visibility (place/date shown for
   cervezas/restaurantes/peliculas; price only for restaurantes;
-  favorite_character only for peliculas; none of the four for libros);
-  confirms submit validity is unaffected by leaving the new fields blank.
+  favorite_character only for peliculas; none of the four for libros); the
+  photo picker shows for every category, including the three that didn't
+  have one before; confirms submit validity is unaffected by leaving any of
+  the new fields (including the photo) blank.
 - `ReviewPhoto.test.tsx` (new): placeholder vs. image rendering; button
   label swaps between "Añadir foto" and "Cambiar foto"; picking a file
   calls `onUpload` with that file; disabled/error states render.
