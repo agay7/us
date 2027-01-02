@@ -211,6 +211,7 @@ export default function PostForm({
                 id="post-price"
                 type="number"
                 min={0}
+                max={9999.99}
                 step="0.01"
                 value={price ?? ''}
                 onChange={(e) => setPrice(e.target.value === '' ? null : Number(e.target.value))}
